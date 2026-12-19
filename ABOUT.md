@@ -1,6 +1,6 @@
 # SLR Harvester Web — About
 
-**SLR Harvester Web** is the browser-based rewrite of SLR Harvester, a desktop tool for conducting and managing systematic literature reviews (SLRs). Version 2.0 runs entirely in Chrome or Edge as a local `index.html` file — no server, no Python runtime, no installation. Just open the file and pick your project folder.
+**SLR Harvester Web** is a tool for conducting and managing systematic literature reviews (SLRs). It runs entirely in the browser: open the hosted page or a local `index.html` in Chrome or Edge and pick your project folder. No server, no installation. It succeeds a desktop version in Python, which was removed from the repository in December 2026.
 
 ---
 
@@ -9,15 +9,16 @@
 SLR Harvester Web lets you search multiple academic databases, collect and annotate results, and produce outputs — all without leaving the browser.
 
 - **Search** Scopus, PubMed, OpenAlex, Crossref and DOAJ directly from the app
-- **Annotate** articles with tags, colors, comments, Selected and Corpus flags
-- **Visualize** your corpus with tag distribution charts, a year timeline, and a PRISMA 2020 screening flow diagram
+- **Query Creator** — one search strategy from concepts and synonyms, written in the syntax of every database, with hit counts and one run over several databases
+- **Annotate** articles with tags, colors, comments, Selected and Corpus flags, one by one or many at once with undo
+- **Visualize** your corpus with tag distribution charts, a year timeline, and a PRISMA 2020 screening flow diagram; export as SVG or PNG
 - **Auto-tag** articles by discipline using journal keyword heuristics
 - **Fetch** missing abstracts and full author lists via the Crossref API
 - **Manage tags** with inline renaming, one-click color schemes, and per-tag color editing
 - **Query History** — full log of all searches with timestamps and result counts
 - Open **any number of projects** stored in the same root folder
 
-All data stays local — no network requests are made except to the APIs you explicitly trigger.
+In Local Folder mode all data stays on your device; network requests go only to the databases you search. The optional Cloud Sync stores projects in a Supabase account instead.
 
 ---
 
@@ -28,6 +29,8 @@ All data stays local — no network requests are made except to the APIs you exp
 | **Scopus** | Elsevier Search API | Yes (free via Elsevier Developer Portal) | Institutional subscription required for full abstracts/author lists (COMPLETE view); falls back to STANDARD view + Crossref enrichment otherwise |
 | **PubMed** | NCBI E-utilities | No | Free, open; abstracts via Crossref |
 | **OpenAlex** | OpenAlex Works API | No (optional key/email for higher rate limits) | Free, open; full-text search across a large open index of scholarly works |
+| **Crossref** | Crossref REST API | No | Ranks by relevance, no Boolean logic |
+| **DOAJ** | DOAJ API | No | Open-access journals; at most 1,000 records per query |
 
 ### Why arXiv and Semantic Scholar are not included
 
@@ -56,7 +59,7 @@ These databases provide APIs only under institutional subscription agreements. T
 
 ## Data format
 
-SLR Harvester Web reads the same project folder structure produced by SLR Harvester v1 (the Python desktop app). Projects are stored as JSON files inside timestamped subfolders:
+Projects are stored as JSON files inside timestamped subfolders:
 
 ```
 <root>/
@@ -71,7 +74,7 @@ SLR Harvester Web reads the same project folder structure produced by SLR Harves
       tag_aliases.json
 ```
 
-This means projects created in the Python desktop app are fully readable in the browser app and vice versa (with write support enabled).
+Project folders made with the former desktop version use the same format and still open.
 
 ---
 
@@ -89,21 +92,13 @@ This means projects created in the Python desktop app are fully readable in the 
 
 ## Troubleshooting
 
-### App UI appears empty (Databases/Projects/other views blank)
+### The app looks outdated or parts stay empty
 
-Cause (known issue fixed): a JavaScript branch mix-up in `js/views.js` inside `wireChartInteractivity` can break rendering after map-related changes if a stale script is still cached.
-
-How to fix quickly:
-
-1. Hard reload the page with `Ctrl+F5`.
-2. If needed, close and reopen `index.html`.
-3. Verify that `js/views.js` contains separate `if (chartType === 'year')` and `if (chartType === 'world')` blocks (not nested/mixed).
-
-Note: Under `file://`, browsers can occasionally keep stale script versions longer than expected.
+An old script may still be cached. Reload with `Ctrl+F5`; if that does not help, close and reopen the page.
 
 ---
 
-## What's new in v2 (vs. the Python desktop app)
+## What's new in version 2 (compared with the desktop version)
 
 - **Interactive visualizations** — hovering a legend entry or chart segment cross-highlights the entire chart
 - **Zoomable world map choropleth** — affiliation countries shaded by publication count (not point markers), pan/zoom with mouse, touch, or the on-map controls; boundary data from [Natural Earth](https://www.naturalearthdata.com/) (public domain)
@@ -119,7 +114,7 @@ Note: Under `file://`, browsers can occasionally keep stale script versions long
 
 ## Development
 
-Both the original SLR Harvester desktop application and this browser-based Web version — including its bug fixes, new features, and the GitHub Pages deployment setup — were built with the assistance of AI coding agents (including GitHub Copilot and Claude/Claude Code by Anthropic) working alongside the author.
+SLR Harvester Web, including its bug fixes, features and the GitHub Pages deployment setup, was built with the assistance of AI coding agents (including GitHub Copilot and Claude/Claude Code by Anthropic) working alongside the author.
 
 ---
 

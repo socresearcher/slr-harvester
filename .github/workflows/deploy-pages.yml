@@ -4,7 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "slr-harvester_web/**"
+      - "index.html"
+      - "favicon.svg"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "css/**"
+      - "js/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -42,24 +47,17 @@ jobs:
             exit 1
           fi
 
-      # Allowlist, not the whole folder: only what the app loads at run time
-      # is published. Dev server, backup scripts, the Supabase schema and any
-      # Markdown (planning notes, vendor README) stay out of the site even if
-      # they are tracked. A new top-level file the app needs must be added here.
+      # Allowlist, not the whole repository: only what the app loads at run time
+      # is published. Dev server, deploy script, the Supabase schema and any
+      # Markdown (docs, planning notes, vendor README) stay out of the site even
+      # if they are tracked. A new top-level file the app needs must be added
+      # here and to the path filter above.
       - name: Assemble site
         run: |
           set -euo pipefail
-          src=slr-harvester_web
           mkdir -p _site
-          cp "$src/index.html" "$src/favicon.svg" "$src/manifest.webmanifest" "$src/sw.js" _site/
-          # The Home background video is optional by design: the page does not
-          # depend on it. A missing file must not stop the whole deploy.
-          if [ -f "$src/video.mp4" ]; then
-            cp "$src/video.mp4" _site/
-          else
-            echo "::warning::slr-harvester_web/video.mp4 is missing - publishing without the Home background video."
-          fi
-          cp -r "$src/css" "$src/js" _site/
+          cp index.html favicon.svg manifest.webmanifest sw.js _site/
+          cp -r css js _site/
           find _site -type f \( -name '*.md' -o -name '*.py' -o -name '*.ps1' -o -name '*.cmd' -o -name '*.bat' -o -name '*.sql' -o -name '*.log' -o -name '*.bak' \) -print -delete
           echo "Published files:"
           find _site -type f | sort

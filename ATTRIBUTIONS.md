@@ -1,48 +1,11 @@
-# Icons Attribution
+# Icons
 
-All icons in this repository are sourced from Flaticon providers and used under their licensing terms.
+The interface icons are inline SVGs in `js/icons.js`.
 
-- Source: https://www.flaticon.com/
+# Third-party code
 
-General provider mapping
-- Arrow/navigation icons: Smashicons
-- Sidebar toggles: SeyfDesigner
-- Other icons: Freepik (unless otherwise noted)
-
-Per-icon attributions
-- Detailed, file-specific attributions are listed in `src/assets/icons/README.md`.
-
-Icon files (exact names)
-- api.png
-- boolean.png
-- corpus.png
-- developer.png
-- display.png
-- history.png
-- key.png
-- next.png
-- previous.png
-- project.png
-- relaunch.png
-- search.png
-- shutdown.png
-- sidebar-b.png
-- sidebar-b-act.png
-- sidebar-l.png
-- sidebar-l-act.png
-- sidebar-r.png
-- sidebar-r-act.png
-- sidebar-t.png
-- sidebar-t-act.png
-- tag.png
-
-License
-- Please refer to Flaticon’s licensing terms for usage rights: https://www.flaticon.com/free-icons
-
-# Third-party code (web app)
-
-Vendored under `slr-harvester_web/js/vendor/`, unmodified; versions and
-SHA-256 hashes in `slr-harvester_web/js/vendor/README.md`.
+Vendored under `js/vendor/`, unmodified; versions and SHA-256 hashes in
+`js/vendor/README.md`.
 
 - Supabase JS SDK 2.112.3 — MIT
 - piper-tts-web 1.0.5 (Mintplex Labs) — MIT, as declared in its package.json

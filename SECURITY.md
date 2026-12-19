@@ -53,16 +53,15 @@ handling* below.
 
 **In scope**
 
-- the application itself: `slr-harvester_web/` — HTML, CSS and JavaScript
-- the Cloud Sync backend schema in `slr-harvester_web/supabase/schema.sql`,
+- the application itself: `index.html`, `sw.js`, `css/` and `js/`
+- the Cloud Sync backend schema in `supabase/schema.sql`,
   in particular the row level security policies that separate accounts
 - the deployment workflow in `.github/workflows/`
-- the Python desktop application under `src/`
 
 **Out of scope**
 
 - the bibliographic databases this application queries (Scopus, PubMed,
-  OpenAlex) and Crossref — report those to their operators
+  OpenAlex, Crossref, DOAJ) — report those to their operators
 - GitHub Pages and Supabase as platforms — report those to GitHub and Supabase
 - findings that require an attacker to already control the user's machine,
   browser profile or account

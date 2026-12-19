@@ -1,25 +1,8 @@
-# Python
+# Python (serve.py is the only Python file)
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
-*.so
-.Python
-env/
 venv/
 .venv/
-ENV/
-pip-wheel-metadata/
-*.egg-info/
-*.egg
-dist/
-build/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-coverage.xml
-.coverage.*
 
 # IDEs / OS
 .DS_Store
@@ -28,7 +11,7 @@ coverage.xml
 .claude/
 Thumbs.db
 
-# Project data folders
+# Project data folders (a local workspace may live in this folder)
 projects/
 results/
 query_history.json
@@ -36,20 +19,15 @@ search_log.json
 slr_global_tags.json
 tag_aliases.json
 tags_config.json
-gui_settings.json
-slr_gui_settings.json
+query_favorites.json
 
 # Local config
 slr_config.json
 api_keys.txt
 projects.json
 
-# SLR Harvester Web — local backup copies (see slr-harvester_web/backup-file.ps1)
-slr-harvester_web/backups/
-
-# SLR Harvester Web — dev-only planning docs, not part of the public app
-slr-harvester_web/TASKS.md
-slr-harvester_web/SUGGESTIONS.md
+# Local backup copies
+backups/
 
 # Wrangler-Zwischenspeicher (entsteht beim Ausfuehren von wrangler in diesem Ordner)
 .wrangler/

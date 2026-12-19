@@ -8,8 +8,11 @@
     .\deploy.ps1 -Force                   # skip the confirmation prompt
 
   Pushing to origin/main is enough to deploy the web app: the GitHub Actions
-  workflow at .github/workflows/deploy-pages.yml automatically republishes
-  slr-harvester_web/ to GitHub Pages on every push to main that touches it.
+  workflow at .github/workflows/deploy-pages.yml automatically republishes the
+  site to GitHub Pages on every push to main that touches an app file.
+
+  Only files Git already tracks are staged. A new file has to be added by name
+  first (git add <file>), so nothing internal is published by accident.
 #>
 
 param(
@@ -36,7 +39,14 @@ Write-Output ""
 Write-Output "Fetching origin..."
 git fetch origin --quiet
 
-$status = git status --short
+$untracked = git ls-files --others --exclude-standard
+if ($untracked) {
+  Write-Output "New files, NOT included (add them by name with: git add <file>):"
+  $untracked | ForEach-Object { Write-Output "  $_" }
+  Write-Output ""
+}
+
+$status = (git status --short --untracked-files=no) -join "`n"
 if ([string]::IsNullOrWhiteSpace($status)) {
   Write-Output "Nothing to commit - working tree is clean."
 } else {
@@ -52,7 +62,7 @@ if ([string]::IsNullOrWhiteSpace($status)) {
     }
   }
 
-  git add -A
+  git add -u
 
   if (-not $Message) {
     $Message = "Deploy: $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
@@ -72,4 +82,4 @@ Write-Output "Pushing $ahead commit(s) to origin/$branch..."
 git push origin $branch
 
 Write-Output ""
-Write-Output "Done. If slr-harvester_web/** changed, GitHub Pages will redeploy automatically."
+Write-Output "Done. If an app file changed, GitHub Pages redeploys automatically."
