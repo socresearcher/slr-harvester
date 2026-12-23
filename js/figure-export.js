@@ -290,7 +290,7 @@
       if (mitten.length > 1) Zr.line(mitten[0].x, bus, mitten[mitten.length - 1].x, bus, { stroke: T.ink, sw: 1 });
       Zr.pfeil(mitte, bus, mitte, y, { stroke: T.ink, sw: 1 });
     }
-    let aktPhase = null, phaseStart = yBlockStart; const farbeVon = e => e.style.borderLeftColor || '#64A8FF';
+    let aktPhase = null, phaseStart = yBlockStart; const farbeVon = e => { const b = e.querySelector('.prisma-pbar-fill'), c = b && /(\d+), (\d+), (\d+)/.exec(getComputedStyle(b).backgroundColor); return c ? '#' + c.slice(1).map(v => (+v).toString(16).padStart(2, '0')).join('') : '#64A8FF'; };
     const hauptBoxen = kids.filter(k => k.classList.contains('prisma-box')), verb = kids.filter(k => k.classList.contains('prisma-step-connector'));
     kids.forEach((k, idx) => {
       if (k.classList.contains('prisma-box')) {

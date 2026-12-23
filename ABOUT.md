@@ -11,8 +11,12 @@ SLR Harvester Web lets you search multiple academic databases, collect and annot
 - **Search** Scopus, PubMed, OpenAlex, Crossref and DOAJ directly from the app
 - **Query Creator** — one search strategy from concepts and synonyms, written in the syntax of every database, with hit counts and one run over several databases
 - **Annotate** articles with tags, colors, comments, Selected and Corpus flags, one by one or many at once with undo
-- **Visualize** your corpus with tag distribution charts, a year timeline, and a PRISMA 2020 screening flow diagram; export as SVG or PNG
-- **Auto-tag** articles by discipline using journal keyword heuristics
+- **Reference library** (local folder mode) — bibliographic details, collections, notes and attachments per record, a PDF reader with highlights, a check against Crossref and a duplicate check; import and export as BibTeX, RIS, CSL-JSON and CSV, reference lists in APA 7, Chicago (author-date), Harvard and MLA 9
+- **Library tree** — projects, the three lists, searches, collections and tags next to the results
+- **Visualize** your records with 26 charts in six groups, among them years, tags, the PRISMA 2020 screening flow, a world map and globe, citations, terms and cross tables; export as SVG, PNG or CSV
+- **Auto-tag** articles by discipline, by method, or by themes proposed from your own records, with editable keyword rules
+- **Share** an article card as an image or as a slide
+- **Languages** — English, German and Spanish
 - **Fetch** missing abstracts and full author lists via the Crossref API
 - **Manage tags** with inline renaming, one-click color schemes, and per-tag color editing
 - **Query History** — full log of all searches with timestamps and result counts
@@ -48,8 +52,8 @@ These databases provide APIs only under institutional subscription agreements. T
 
 ## Architecture
 
-- **Zero dependencies** — plain HTML, CSS, JavaScript. No React, Vue, webpack, or any other framework or build tool.
-- **Works as `file://` or hosted `https://`** — can be opened directly from the filesystem, or run from the live GitHub Pages deployment at [socresearcher.github.io/slr-harvester](https://socresearcher.github.io/slr-harvester/); no web server of your own required either way. Your project data always stays on your device — Pages only serves the app's own code.
+- **Nothing to install or build** — plain HTML, CSS, JavaScript. No React, Vue, webpack, or any other framework or build tool. Four third-party libraries are included as unmodified files (Supabase SDK, Piper, ONNX Runtime Web, pdf.js; see [`js/vendor/README.md`](js/vendor/README.md)).
+- **Hosted or local** — run it from the live GitHub Pages deployment at [socresearcher.github.io/slr-harvester](https://socresearcher.github.io/slr-harvester/), from the small local server `serve.py`, or by opening `index.html` directly. On `file://` pages browsers may block the parts that load JavaScript modules: the PDF reader and the natural voices. Your project data always stays on your device — Pages only serves the app's own code.
 - **No external CDN for code** — no fonts, icon libraries, or scripts loaded from the internet; third-party JavaScript is vendored under `js/vendor/` (see its README). One deliberate exception for *data*: the optional natural read-aloud voices fetch their WebAssembly engine files and voice models (~90 MB) from `cdnjs.cloudflare.com`, `cdn.jsdelivr.net` and `huggingface.co`. They therefore need an internet connection; offline, or if a filter blocks those hosts, the app reads aloud with a device voice instead.
 - **File System Access API** — uses the browser's `showDirectoryPicker()` to read (and optionally write) your project folder. Requires **Chrome 86+ or Edge 86+ on desktop**. Desktop Firefox and Safari don't support it, and as of now **no mobile browser does either** (Chrome, Edge, or Safari on phone/tablet) — this is a platform limitation, not something this app can work around; a clear in-app message explains this when detected.
 - **IndexedDB** — the folder handle is persisted between sessions so you don't need to pick it every time.
@@ -73,6 +77,8 @@ Projects are stored as JSON files inside timestamped subfolders:
       query_favorites.json
       tag_aliases.json
 ```
+
+The reference library keeps its own data (collections, notes, edited details, attachments) in the same project folder.
 
 Project folders made with the former desktop version use the same format and still open.
 
@@ -98,17 +104,7 @@ An old script may still be cached. Reload with `Ctrl+F5`; if that does not help,
 
 ---
 
-## What's new in version 2 (compared with the desktop version)
-
-- **Interactive visualizations** — hovering a legend entry or chart segment cross-highlights the entire chart
-- **Zoomable world map choropleth** — affiliation countries shaded by publication count (not point markers), pan/zoom with mouse, touch, or the on-map controls; boundary data from [Natural Earth](https://www.naturalearthdata.com/) (public domain)
-- **PRISMA 2020 diagram** — auto-generated screening flow diagram for use directly in your methods section
-- **Fetch Abstracts & Authors** — Crossref integration to fill gaps Scopus leaves (first-author-only, missing abstracts)
-- **Auto-tag by journal** — heuristic discipline tagging with one click
-- **Tag color themes** — 17 built-in schemes (Vivid, Pastel, Monochrome, Earth, Neon, …) plus individual per-tag color editing
-- **Multi-database search** — PubMed, OpenAlex, Crossref and DOAJ alongside Scopus
-- **Browser-based, zero-install** — no Python, no dependencies; works offline in Local Folder mode except for database searches and the natural read-aloud voices
-- **Hosted on GitHub Pages** — usable directly from a URL, no download required, alongside the original local `file://` mode
+See [CHANGELOG.md](CHANGELOG.md) for what changed between versions.
 
 ---
 
@@ -120,7 +116,4 @@ SLR Harvester Web, including its bug fixes, features and the GitHub Pages deploy
 
 ## License
 
-Non-Commercial Source-Available License.  
-© 2026 Gregor Hobersdorfer. All rights reserved.
-
-See [LICENSE.md](LICENSE.md) for the full text.
+[MIT](LICENSE.md), © 2026 Gregor Hobersdorfer. Third-party components keep their own licences, listed in [ATTRIBUTIONS.md](ATTRIBUTIONS.md).

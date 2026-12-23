@@ -74,14 +74,17 @@ Two storage modes exist, and which one is active determines where data lives:
 - **Local folder** (the default). Project data is read from and written to a
   folder the user picks, through the File System Access API. Nothing is
   uploaded. Only the permission handle for that folder is remembered, in
-  IndexedDB — never the contents.
+  IndexedDB — never the contents. Attachments of the reference library stay in
+  that folder too; PDFs are opened by a reader inside the app.
 - **Cloud Sync** (optional). The same data is stored in a PostgreSQL database
   at Supabase, separated per account by row level security, so the database
   itself refuses to hand a row to anyone but its owner.
 
 Search queries reach the bibliographic databases directly from the browser.
-API keys entered in Settings are stored in the browser and sent only to the
-provider they belong to.
+API keys entered in Settings are stored in the browser, in local folder mode also
+in `slr_config.json` in the chosen folder, with Cloud Sync also with the account.
+They are sent only to the provider they belong to. Do not share a project folder
+without removing that file.
 
 Read aloud: with *natural voices*, speech is computed in the browser and the
 text is not sent anywhere, but the engine's WebAssembly files and the voice

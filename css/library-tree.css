@@ -1,0 +1,115 @@
+/* SLR Harvester Web — Library tree and path bar (js/library-tree.js). */
+
+html:root .articles-view.ln-layout { flex-direction: row; gap: 0; align-items: stretch; }
+html:root .ln-main { flex: 1; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 4px; }
+html:root .lit-nav { flex: none; width: 276px; min-height: 0; height: 100%; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--surface-2, transparent); }
+html:root .ln-layout.ln-zu .lit-nav { display: none; }
+html:root .ln-kopf { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 8px 4px 12px; }
+html:root .ln-titel { display: inline-flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+html:root .ln-titel svg { width: 16px; height: 16px; }
+html:root .ln-kopf-a { display: inline-flex; gap: 2px; }
+html:root .ln-ik { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+html:root .ln-ik svg { width: 17px; height: 17px; }
+html:root .ln-ik:hover { background: var(--accent-subtle); color: var(--accent); }
+html:root .ln-suche { position: relative; display: block; margin: 2px 10px 6px; }
+html:root .ln-suche svg { position: absolute; left: 10px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+html:root .ln-suche input { width: 100%; min-height: 38px; padding: 0 10px 0 32px; font-size: 16px; box-sizing: border-box; }
+html:root .ln-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+html:root .ln-baum { list-style: none; margin: 0; padding: 2px 6px 8px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+html:root .ln-baum ul { list-style: none; margin: 0; padding: 0 0 0 14px; }
+html:root .ln-baum li { margin: 0; }
+html:root .ln-zeile { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: .86rem; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html:root .ln-zeile:hover { background: var(--surface-3, var(--accent-subtle)); }
+html:root .ln-zeile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+html:root .ln-akt, html:root .ln-akt:hover { background: var(--accent-subtle); color: var(--accent); font-weight: 600; }
+html:root .ln-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .ln-n { flex: none; font-size: .72rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+html:root .ln-akt .ln-n { color: var(--accent); }
+html:root .ln-ic { flex: none; display: inline-flex; color: var(--text-muted); }
+html:root .ln-ic svg { width: 15px; height: 15px; }
+html:root .ln-akt .ln-ic { color: var(--accent); }
+html:root .ln-chev { flex: none; display: inline-flex; width: 18px; height: 22px; align-items: center; justify-content: center; color: var(--text-muted); transition: transform .15s; }
+html:root .ln-chev svg { width: 14px; height: 14px; }
+html:root [aria-expanded="true"] > .ln-chev { transform: rotate(90deg); }
+html:root .ln-p { font-weight: 600; margin-top: 2px; }
+html:root .ln-cur > .ln-p { color: var(--accent); }
+html:root .ln-sym { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: var(--accent-subtle); color: var(--accent); font-size: .7rem; font-weight: 800; }
+html:root .ln-kopf-g { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); min-height: 32px; }
+html:root .ln-query { align-items: flex-start; padding-block: 6px; }
+html:root .ln-query .ln-ic { margin-top: 2px; }
+html:root .ln-query .ln-t { white-space: normal; }
+html:root .ln-q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: .82rem; line-height: 1.3; }
+html:root .ln-query small { display: block; font-size: .7rem; color: var(--text-muted); font-weight: 400; margin-top: 1px; }
+html:root .ln-gedaempft { opacity: .6; }
+html:root .ln-link { color: var(--accent); font-size: .8rem; min-height: 32px; }
+html:root .ln-link .ln-t { flex: none; }
+html:root .ln-leer { padding: 6px 10px; color: var(--text-muted); font-size: .8rem; }
+html:root .ln-fuss { flex: none; padding: 6px 10px 8px; border-top: 1px solid var(--border-subtle, var(--border)); }
+html:root .ln-link2 { background: none; border: 0; color: var(--accent); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; padding: 6px 4px; min-height: 36px; }
+html:root .ln-nur-schmal { display: none; }
+html:root .ln-schleier { display: none; }
+
+/* Pfadleiste über der Liste */
+html:root .ln-leiste-w { flex: none; }
+html:root .ln-leiste { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border: 0; border-bottom: 1px solid var(--border-subtle, var(--border)); background: none; color: var(--text); font: inherit; font-size: .86rem; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html:root .ln-leiste:hover { background: var(--surface-2); }
+html:root .ln-leiste:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+html:root .ln-ik2 { flex: none; display: inline-flex; color: var(--accent); }
+html:root .ln-ik2 svg { width: 18px; height: 18px; }
+html:root .ln-pfad { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; }
+html:root .ln-teil { overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); min-width: 0; flex: 0 1 auto; }
+html:root .ln-letzt { color: var(--text); font-weight: 600; }
+html:root .ln-sep { color: var(--text-faint, var(--text-muted)); flex: none; }
+html:root .ln-pfeil { flex: none; display: none; color: var(--text-muted); }
+html:root .ln-pfeil svg { width: 14px; height: 14px; transform: rotate(90deg); }
+
+/* Schmal: der Baum wird zur Schublade */
+@media (max-width: 979px) {
+  html:root .articles-view.ln-layout { flex-direction: column; }
+  html:root .lit-nav, html:root .ln-layout.ln-zu .lit-nav { display: flex; position: fixed; z-index: 1250; top: 0; bottom: 0; left: 0; width: min(380px, 92vw); height: auto; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); background: rgb(var(--t-s, 22 27 34)); box-shadow: 10px 0 40px rgb(0 0 0 / .45); border-right: 1px solid var(--border); transform: translateX(-105%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; }
+  html:root .ln-layout.ln-auf .lit-nav { transform: none; visibility: visible; transition: transform .22s ease, visibility 0s; }
+  html:root .ln-layout.ln-auf .ln-schleier { display: block; position: fixed; inset: 0; z-index: 1240; background: rgb(0 0 0 / .5); }
+  html:root .ln-nur-schmal { display: inline-flex; }
+  html:root .ln-pfeil { display: inline-flex; }
+  html:root .ln-leiste { min-height: 46px; padding-inline: 12px; font-size: .92rem; background: var(--surface-2); }
+  html:root .ln-zeile { min-height: 46px; font-size: .95rem; }
+  html:root .ln-kopf-g { min-height: 40px; }
+  html:root .ln-query { padding-block: 8px; }
+  html:root .ln-q { font-size: .9rem; }
+  html:root .ln-ik { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { html:root .lit-nav, html:root .ln-chev { transition: none !important; } }
+
+/* Dichte der Liste: „Ausführlich“ (Karten wie bisher, auf dem Telefon mit voller Titelbreite) und „Kompakt“ (Zeilen wie in Zotero: Titel, Autor:innen · Zeitschrift · Jahr, rechts Auswahl und Bibliothek) */
+html:root .ln-leiste-w { display: flex; align-items: stretch; border-bottom: 1px solid var(--border-subtle, var(--border)); }
+html:root .ln-leiste-w .ln-leiste { flex: 1; width: auto; min-width: 0; border-bottom: 0; }
+html:root .ln-dichte { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; }
+html:root .ln-dichte button { width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+html:root .ln-dichte button svg { width: 18px; height: 18px; }
+html:root .ln-dichte button[aria-pressed="true"] { background: var(--accent-subtle); color: var(--accent); }
+html:root .ln-dichte button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 640px) {
+  html:root .ln-layout:not(.ln-compact) .article-item-header, html:root .ln-compact .article-item.expanded .article-item-header { display: flex; flex-direction: column; gap: 4px; }
+  html:root .ln-layout:not(.ln-compact) .article-badges, html:root .ln-compact .article-item.expanded .article-badges { float: none; order: 2; flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 0; margin: 2px 0 0; }
+  html:root .ln-layout:not(.ln-compact) .article-badges-row, html:root .ln-compact .article-item.expanded .article-badges-row { display: contents; }
+}
+html:root .ln-compact .article-item:not(.expanded) { padding-block: 6px; }
+html:root .ln-compact .article-item:not(.expanded) .article-item-header { display: block; }
+html:root .ln-compact .article-item:not(.expanded) .article-badges { display: none; }
+html:root .ln-compact .article-item:not(.expanded) .article-title { font-size: .92rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html:root .ln-compact .article-item:not(.expanded) .article-meta { display: block; clear: none; padding-right: 128px; margin-top: 2px; }
+html:root .ln-compact .article-item:not(.expanded) .article-meta-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
+html:root .ln-compact .article-item:not(.expanded) .article-authors { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .ln-compact .article-item:not(.expanded) .article-authors-shown { display: inline; }
+html:root .ln-compact .article-item:not(.expanded) .article-meta-journal { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+html:root .ln-compact .article-item:not(.expanded) .article-meta-journal .article-meta-value { overflow: hidden; text-overflow: ellipsis; }
+html:root .ln-compact .article-item:not(.expanded) .article-meta-cited , html:root .ln-compact .article-item:not(.expanded) .article-meta-year + .article-meta-sep { display: none; }
+html:root .ln-compact .article-item:not(.expanded) .article-tag-row { position: absolute; right: 8px; bottom: 5px; margin: 0; z-index: 1; }
+html:root .ln-compact .article-item:not(.expanded) .article-tag-row-indicators { display: none; }
+html:root .ln-compact .article-item:not(.expanded) .article-tag-row-actions > :not([data-action="lit-open"]):not([data-action="toggle-selected"]):not([data-action="toggle-corpus"]) { display: none; }
+@media (pointer: coarse) {
+  html:root .ln-compact .article-item:not(.expanded) .article-meta { padding-right: 146px; }
+  html:root .ln-compact .article-item:not(.expanded) .article-tag-row-actions { gap: 4px; }
+  html:root .ln-compact .article-item:not(.expanded) .article-tag-row-actions > * { min-width: 40px; min-height: 40px; }
+  html:root .ln-compact .article-item:not(.expanded) { padding-bottom: 8px; min-height: 64px; }
+}

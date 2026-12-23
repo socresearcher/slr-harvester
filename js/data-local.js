@@ -496,7 +496,7 @@ window.SLRDataLocal = (() => {
       for (const result of entry.results) {
         const eid = result.eid;
         if (eid && abstractMap[eid] && (overwrite || !result.abstract)) {
-          result.abstract = abstractMap[eid];
+          SLRData.markRestored(result).abstract = abstractMap[eid];
         }
       }
     }
@@ -534,7 +534,7 @@ window.SLRDataLocal = (() => {
       for (const result of entry.results) {
         const eid = result.eid;
         if (eid && authorsMap[eid]) {
-          result.authors = authorsMap[eid];
+          SLRData.markRestored(result).authors = authorsMap[eid];
         }
       }
     }
@@ -554,6 +554,7 @@ window.SLRDataLocal = (() => {
         const eid = result.eid;
         const update = eid && affiliationMap[eid];
         if (!update) continue;
+        SLRData.markRestored(result);
         if (Array.isArray(update.affiliations)) result.affiliations = update.affiliations;
         if (Array.isArray(update.affiliationCountries)) result.affiliationCountries = update.affiliationCountries;
         if (Array.isArray(update.affiliationSources)) result.affiliationSources = update.affiliationSources;

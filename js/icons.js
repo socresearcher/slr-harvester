@@ -6,6 +6,7 @@
  * Stroke icons use: viewBox="0 0 24 24", fill="none",
  *   stroke="currentColor", stroke-width="1.8",
  *   stroke-linecap="round", stroke-linejoin="round"
+ * Some paths come from Feather (MIT) and Lucide (ISC), see ATTRIBUTIONS.md.
  */
 
 window.SLRIcons = (() => {
@@ -13,14 +14,28 @@ window.SLRIcons = (() => {
   const base = (path, extra) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra || ''}>${path}</svg>`;
 
-  // Country flags for the visualisation legends. Flags are fetched when shown
-  // (flagcdn.com, nothing stored); if one cannot be loaded the image hides itself
-  // and the country name stands alone. Windows has no flag emoji, so an emoji
-  // fallback would show two letters there.
+  // Country flags for the visualisation legends, drawn from js/card-flags.js. That file
+  // is large (1.7 MB) and therefore loaded once the first flag is shown; until then,
+  // and offline without it, the country name stands alone. Windows has no flag emoji,
+  // so an emoji fallback would show two letters there.
+  let flagsWanted = false;
+  const flagSvg = c => `<svg viewBox="0 0 20 15" width="20" height="15" aria-hidden="true">${window.SLRFlaggen.zeichne(c, 0, 0, 15)}</svg>`;
+  const fillFlags = () => document.querySelectorAll('.flag[data-flag]').forEach(e => {
+    const c = e.dataset.flag; e.removeAttribute('data-flag');
+    if (window.SLRFlaggen.gibt(c)) e.innerHTML = flagSvg(c); else e.remove();
+  });
+  function loadFlags() {
+    if (flagsWanted) return; flagsWanted = true;
+    const s = document.createElement('script'); s.src = 'js/card-flags.js?v=20261224i';
+    s.onload = fillFlags; s.onerror = () => { flagsWanted = false; s.remove(); };
+    document.head.appendChild(s);
+  }
   window.SLRFlag = function (code) {
     const c = String(code || '').trim().toLowerCase();
     if (!/^[a-z]{2}$/.test(c)) return '';
-    return '<img class="flag" src="https://flagcdn.com/w40/' + c + '.png" srcset="https://flagcdn.com/w80/' + c + '.png 2x" alt="" width="20" height="15" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+    if (window.SLRFlaggen) return window.SLRFlaggen.gibt(c) ? `<span class="flag">${flagSvg(c)}</span>` : '';
+    loadFlags();
+    return `<span class="flag" data-flag="${c}"></span>`;
   };
 
   return {
@@ -165,15 +180,14 @@ window.SLRIcons = (() => {
       `<path d="M18 15l-6-6-6 6"/>`
     ),
 
-    // Selected — bookmark
+    // Selected — check in a circle (same symbol in the library tree)
     selected: base(
-      `<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>`
+      `<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>`
     ),
 
-    // Corpus — check circle
+    // Corpus — star (same symbol in the library tree)
     corpus: base(
-      `<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-       <path d="M22 4L12 14.01l-3-3"/>`
+      `<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>`
     ),
 
     // Filter / funnel

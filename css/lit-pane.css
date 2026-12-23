@@ -1,0 +1,105 @@
+/* SLR Harvester Web — Detail pane, tags, authors, source and quality (js/lit-pane.js, js/lit-data.js). */
+
+/* ── Lage: angedockt ab 1100 px, sonst Blatt von rechts ─────────────────────────────── */
+html:root .lit-leiste-r { display: none; }
+html:root .articles-view.lm-leiste .lit-leiste-r { display: flex; flex: none; flex-direction: column; width: clamp(340px, 31vw, 460px); min-height: 0; height: 100%; border-left: 1px solid var(--border); background: var(--surface-2, transparent); }
+html:root .lr2-schleier { display: none; }
+html:root .articles-view.lm-sheet .lit-leiste-r { display: flex; flex-direction: column; position: fixed; z-index: 1250; top: 0; bottom: 0; right: 0; width: min(480px, 100vw); height: auto; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); background: rgb(var(--t-s, 22 27 34)); border-left: 1px solid var(--border); box-shadow: -10px 0 40px rgb(0 0 0 / .45); transform: translateX(105%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; }
+html:root .articles-view.lm-sheet.lr2-auf .lit-leiste-r { transform: none; visibility: visible; transition: transform .22s ease, visibility 0s; }
+html:root .articles-view.lm-sheet.lr2-auf .lr2-schleier { display: block; position: fixed; inset: 0; z-index: 1240; background: rgb(0 0 0 / .5); }
+@media (prefers-reduced-motion: reduce) { html:root .articles-view.lm-sheet .lit-leiste-r { transition: none; } }
+
+/* Karten in den Leisten-Modi: schlank, die Angaben stehen rechts (Vorlesen und Übersetzen sitzen dort beim Abstract) */
+html:root .articles-view.lm-leiste .article-list .article-item .article-detail, html:root .articles-view.lm-sheet .article-list .article-item .article-detail { display: none !important; }
+html:root .articles-view.lm-leiste .article-list .article-item [data-action="speak-abstract"], html:root .articles-view.lm-leiste .article-list .article-item [data-action="translate-abstract"],
+html:root .articles-view.lm-sheet .article-list .article-item [data-action="speak-abstract"], html:root .articles-view.lm-sheet .article-list .article-item [data-action="translate-abstract"] { display: none; }
+html:root .articles-view.lm-leiste .article-list .article-item, html:root .articles-view.lm-sheet .article-list .article-item { cursor: pointer; }
+html:root .article-list .article-item.lit-aktiv { background: var(--accent-subtle); }
+
+/* Kopf der Leiste */
+html:root .lr2-leiste { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--border-subtle, var(--border)); }
+html:root .lr2-ti { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+html:root .lr2-nav { display: inline-flex; gap: 2px; }
+html:root .lr2-ik { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: none; color: var(--text-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html:root .lr2-ik svg { width: 18px; height: 18px; }
+html:root .lr2-ik:hover:not(:disabled) { background: var(--accent-subtle); color: var(--accent); }
+html:root .lr2-ik:disabled { opacity: .35; cursor: default; }
+html:root .lr2-ik:focus-visible, html:root .lr2-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+html:root .lr2-koerper { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 12px 24px; -webkit-overflow-scrolling: touch; }
+html:root .lr2-leer { padding: 24px 8px; color: var(--text-muted); font-size: .9rem; line-height: 1.5; }
+html:root .lr2-leer b { color: var(--text); }
+html:root .lit-leiste-karte.article-item { padding: 0; border: 0; background: none; cursor: default; box-shadow: none; }
+html:root .lit-leiste-karte.article-item:hover { background: none; }
+html:root .lit-leiste-karte .article-detail { display: block; margin: 0; padding: 0; border: 0; }
+html:root .lr2-art { padding: 2px 2px 8px; }
+html:root .lr2-t { margin: 0 0 4px; font-size: 1.05rem; line-height: 1.3; font-weight: 650; overflow-wrap: anywhere; }
+html:root .lr2-m { margin: 0 0 8px; font-size: .84rem; color: var(--text-muted); line-height: 1.4; }
+html:root .lr2-aktion { display: flex; flex-wrap: wrap; gap: 6px; }
+html:root .lr2-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: .8rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+html:root .lr2-chip svg { width: 15px; height: 15px; }
+html:root .lr2-chip.lr2-an { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); }
+html:root .lit-leiste-karte .lit-pane { margin-top: 8px; }
+
+/* ── Tags, Autor:innen, Quelle und Qualität (Karte und Leiste) ─────────────────────── */
+html:root .lit-hash { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--accent); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .lit-hash:hover { background: var(--accent-subtle); }
+html:root .lit-hash-mehr { cursor: default; color: var(--text-muted); }
+html:root .lit-hash-quelle { color: var(--text); font-weight: 500; }
+html:root .lit-hash-quelle::before { content: '+'; margin-right: 4px; color: var(--accent); font-weight: 700; }
+html:root .lit-tagzeile { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+html:root .lit-tagzeile .lit-hash { min-height: 24px; padding: 0 8px; font-size: .72rem; }
+html:root .ln-compact .article-item:not(.expanded) .lit-tagzeile { display: none; }
+html:root .lit-chip-tag { border-color: var(--accent); }
+html:root .lit-chip-tag .lit-chip2-t { color: var(--accent); font-weight: 600; }
+html:root .lit-chip-plain { padding: 4px 10px; font-size: .8rem; color: var(--text-muted); }
+html:root .lit-vorschlag { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+html:root .lit-kat select { min-height: 38px; max-width: 100%; }
+html:root .lit-autoren { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+html:root .lit-au { display: flex; align-items: baseline; gap: 8px; font-size: .9rem; }
+html:root .lit-au-n { flex: none; width: 1.6em; text-align: right; color: var(--text-faint, var(--text-muted)); font-size: .75rem; font-variant-numeric: tabular-nums; }
+html:root .lit-au-t { min-width: 0; overflow-wrap: anywhere; }
+html:root .lit-aff-n { color: var(--accent); font-weight: 700; margin-left: 2px; }
+html:root .lit-hinw { font-style: normal; font-size: .7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--surface-3, var(--accent-subtle)); color: var(--text-muted); }
+html:root .lit-orcid { font-size: .7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--green, #2ea36f); color: var(--green, #2ea36f); text-decoration: none; }
+html:root .lit-affs { margin: 0 0 6px; padding-left: 1.6em; font-size: .84rem; line-height: 1.4; color: var(--text-muted); max-height: min(30vh, 14rem); overflow-y: auto; overscroll-behavior-y: auto; }
+html:root .lit-affs li { margin: 2px 0; }
+html:root .lit-plain { margin: 0; padding-left: 1.1em; font-size: .84rem; line-height: 1.4; }
+html:root .lit-plain-scroll { max-height: min(24vh, 10rem); overflow-y: auto; overscroll-behavior-y: auto; }
+html:root .lit-wert-ro { cursor: default; }
+html:root .lit-wert-ro:hover { background: none; }
+html:root .lit-voll { height: 8px; border-radius: 999px; background: var(--surface-3, var(--border)); overflow: hidden; }
+html:root .lit-voll span { display: block; height: 100%; background: var(--accent); }
+html:root .lit-voll-t { margin: 4px 0 6px; font-size: .8rem; color: var(--text-muted); }
+html:root .lit-fehlt { margin: 4px 0; font-size: .84rem; }
+html:root .lit-fehlt-k { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); font-weight: 600; font-size: .76rem; }
+html:root .lit-ok { margin: 4px 0; font-size: .84rem; color: var(--green, #2ea36f); }
+html:root .lit-hinw-liste { margin: 4px 0 8px; padding-left: 1.1em; font-size: .82rem; color: var(--text-muted); }
+html:root .lit-abg { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 6px; }
+html:root .lit-abg thead { display: none; }
+html:root .lit-abg, html:root .lit-abg tbody { display: block; }
+html:root .lit-abg tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--border-subtle, var(--border)); align-items: center; }
+html:root .lit-abg th, html:root .lit-abg td { display: block; text-align: left; padding: 0; border: 0; overflow-wrap: anywhere; }
+html:root .lit-abg tbody th { grid-column: 1; font-weight: 700; }
+html:root .lit-abg td:nth-of-type(3) { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+html:root .lit-abg td:nth-of-type(1), html:root .lit-abg td:nth-of-type(2) { grid-column: 1; color: var(--text); }
+html:root .lit-abg td:nth-of-type(1)::before { content: attr(data-l1) ': '; color: var(--text-muted); }
+html:root .lit-abg td:nth-of-type(2)::before { content: 'Crossref: '; color: var(--text-muted); }
+html:root .lit-abg th small { display: inline; margin-left: 6px; font-weight: 600; color: var(--text-muted); font-size: .7rem; }
+html:root .lit-abg .lit-sec-a { white-space: nowrap; }
+html:root .lit-abg-anders th small { color: var(--danger); } html:root .lit-abg-leer th small, html:root .lit-abg-voll th small { color: var(--accent); }
+
+/* Dichte-Leiste: zwei Gruppen nebeneinander */
+html:root .ln-modus { padding-right: 0; }
+@media (max-width: 420px) { html:root .ln-dichte button { width: 36px; } html:root .ln-dichte { padding: 0 2px; } }
+
+/* Dialoge: Tags verwalten, Daten prüfen */
+html:root .lit-tagliste { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+html:root .lit-tagliste li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border-subtle, var(--border)); }
+html:root .lit-tagliste .lit-hash { flex: 1; min-width: 0; cursor: default; }
+html:root .lit-tn { flex: none; font-size: .75rem; font-weight: 700; color: var(--text-muted); min-width: 1.6em; text-align: right; }
+html:root .lit-qt { width: 100%; border-collapse: collapse; font-size: .86rem; margin-bottom: 8px; }
+html:root .lit-qt th { text-align: left; font-weight: 500; padding: 5px 4px; border-top: 1px solid var(--border-subtle, var(--border)); }
+html:root .lit-qt td { text-align: right; padding: 5px 4px; border-top: 1px solid var(--border-subtle, var(--border)); font-variant-numeric: tabular-nums; }
+html:root .ln-hashic { font-weight: 800; color: var(--accent); width: 15px; justify-content: center; }
+html:root :is(.lit-leiste-r, .article-item) small { font-size: max(.72rem, 11px); }
+@media (max-width: 1100px), (pointer: coarse) { html:root .lit-hash, html:root .lit-tagzeile .lit-hash { min-height: 32px; } }

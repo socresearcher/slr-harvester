@@ -1,6 +1,6 @@
 # SLR Harvester
 
-**SLR Harvester Web** helps you conduct structured, reproducible Systematic Literature Reviews (SLRs): build a search strategy, query five academic databases, screen and tag the results, and export lists, figures and a PRISMA diagram for your methods section. It runs entirely in the browser, with no installation.
+**SLR Harvester Web** helps you conduct structured, reproducible Systematic Literature Reviews (SLRs): build a search strategy, query five academic databases, screen and tag the results, keep PDFs and notes with them, and export lists, figures and a PRISMA diagram for your methods section. It runs entirely in the browser, with no installation, in English, German or Spanish.
 
 > **Beta — a test project, not a finished product.** SLR Harvester Web is a research prototype under trial. So far it has been used productively only by its author, and shown in person to a few others; there has been no field test and no feedback survey. **There are no automatic backups** — export your lists and keep your own copies. Availability is not guaranteed and stored formats may change between versions. Found something wrong? [Report an issue](https://github.com/socresearcher/slr-harvester/issues).
 
@@ -9,7 +9,7 @@
 ## Open it
 
 - **Hosted**: **[socresearcher.github.io/slr-harvester](https://socresearcher.github.io/slr-harvester/)**, or
-- **Local**: download this repository and open [`index.html`](index.html) in Chrome or Edge.
+- **Local**: download this repository, run `python serve.py` and open <http://localhost:8765> in Chrome or Edge. Opening [`index.html`](index.html) directly also works, but browsers may block the PDF reader and the natural voices on `file://` pages.
 
 Your project data stays in the local folder you select. It leaves your device only if you sign in to the optional Cloud Sync.
 
@@ -29,8 +29,9 @@ Your project data stays in the local folder you select. It leaves your device on
    - **Tick several articles** to move, tag or annotate them together, with undo.
    - **Auto-tag** applies discipline tags from journal-name keywords in one click.
    - **Fetch All** enriches missing abstracts, full author lists, document types, and affiliation/country data via Crossref/OpenAlex.
-6. Check **Visualizations** for tag distribution, a year timeline, a world map of affiliations, and an auto-generated **PRISMA 2020** screening-flow diagram for your methods section.
-7. Export your **Selected** or **Corpus** list as `.bib`, `.ris`, or `.csv` from the export menu in those views, or export any chart as `.svg` or `.png`, with a transparent, white or dark background.
+6. Keep your literature together (local folder mode): the **library tree** next to the lists holds projects, searches, collections and tags. Open a record to edit its details, attach files, write notes, and read and highlight PDFs in the app.
+7. Check **Visualisations**: 26 charts in six groups, among them years, tags, a world map and globe of affiliations, citations, terms, and a **PRISMA 2020** screening-flow diagram for your methods section.
+8. Export your **Selected** or **Corpus** list as `.bib`, `.ris`, or `.csv` from the export menu in those views, or export a chart as `.svg` or `.png`, with a transparent, white or dark background. The library adds CSL-JSON and reference lists in APA, Chicago, Harvard and MLA.
 
 Full feature list, architecture, and browser compatibility: see [ABOUT.md](ABOUT.md).
 
@@ -38,6 +39,8 @@ Full feature list, architecture, and browser compatibility: see [ABOUT.md](ABOUT
 
 - The local folder mode requires Chrome or Edge on **desktop** — the File System Access API this app relies on isn't available on any mobile browser yet (Android or iOS, any vendor), nor on desktop Firefox/Safari. A clear in-app message explains this if detected. Cloud Sync works in every modern browser, including phones.
 - API keys and settings are stored per-folder (in `slr_config.json`, created automatically the first time you save one), and sent only to the service they belong to. With Cloud Sync they are stored with your account.
+- The reference library (details, collections, notes, attachments, PDF reader) needs the local folder mode. In Cloud Sync it is switched off.
+- The interface texts in German and Spanish were not checked by native-speaking reviewers; the Privacy page exists in English only.
 - There are no built-in AI functions: they would need a paid token for every user.
 
 ## Repository
@@ -46,10 +49,15 @@ Full feature list, architecture, and browser compatibility: see [ABOUT.md](ABOUT
 |---|---|
 | `index.html`, `css/`, `js/`, `sw.js` | the app: plain HTML, CSS and JavaScript, no build step |
 | `js/vendor/` | third-party code with versions and hashes |
+| `tests/` | checks of the reference library, the charts and the layout, see below |
 | `supabase/schema.sql` | database schema of the optional Cloud Sync |
 | `serve.py`, `serve.bat` | optional local server on `http://localhost:8765` |
 | `.github/workflows/` | deployment to GitHub Pages, and a daily query that keeps the free Supabase project from being paused |
 
+### Checks
+
+The app has no dependencies to install. `node tests/lit-core.test.mjs` checks import, export, citation styles and duplicate detection. The interface checks run in the browser against `serve.py`; the comments at the top of [`tests/workspace.js`](tests/workspace.js) describe how.
+
 The app was preceded by a desktop version in Python for Scopus. It was removed in December 2026 and remains in the commit history; project folders made with it still open in the web app.
 
-Licence: [LICENSE.md](LICENSE.md). Security reports: [SECURITY.md](SECURITY.md). Third-party material: [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+Changes: [CHANGELOG.md](CHANGELOG.md). Licence: [MIT](LICENSE.md). Security reports: [SECURITY.md](SECURITY.md). Third-party material: [ATTRIBUTIONS.md](ATTRIBUTIONS.md).

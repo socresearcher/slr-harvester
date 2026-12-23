@@ -22,7 +22,7 @@
  * Laeuft nur ueber http(s) — bei file:// registriert app.js ihn gar nicht.
  */
 
-const SHELL_CACHE  = 'slr-shell-v2';
+const SHELL_CACHE  = 'slr-shell-v3';
 const ENGINE_CACHE = 'slr-voice-engine-v1';
 
 // Beim Installieren vorab geholt, damit der zweite Besuch auch offline
@@ -35,8 +35,14 @@ const SHELL = [
   'manifest.webmanifest',
   'css/style.css',
   'css/themes.css',
+  'css/lit-library.css',
+  'css/lit-ui.css',
+  'css/library-tree.css',
+  'css/lit-pane.css',
+  'css/charts.css',
   'js/theme-early.js',
   'js/icons.js',
+  'js/dialog-keys.js',
   'js/vendor/supabase.js',
   'js/data-local.js',
   'js/data-supabase.js',
@@ -50,9 +56,28 @@ const SHELL = [
   'js/history-view.js',
   'js/query-builder.js',
   'js/app-ui.js',
+  'js/autotag-schemes.js',
   'js/app.js',
   'js/selection.js',
   'js/figure-export.js',
+  'js/card-image.js',
+  'js/globe-data.js',
+  'js/globe-controls.js',
+  'js/globe.js',
+  'js/screening-stages.js',
+  'js/lit-core.js',
+  'js/lit-library.js',
+  'js/lit-dialogs.js',
+  'js/lit-types.js',
+  'js/lit-data.js',
+  'js/lit-card.js',
+  'js/lit-reader.js',
+  'js/library-tree.js',
+  'js/lit-pane.js',
+  'js/charts.js',
+  'js/i18n.js',
+  'js/i18n-de.js',
+  'js/i18n-es.js',
   'js/vendor/piper/piper-tts-web.js',
   'js/vendor/piper/piper-o91UDS6e.js',
   'js/vendor/piper/voices_static-D_OtJDHM.js',

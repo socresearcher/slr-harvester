@@ -1,0 +1,205 @@
+/* SLR Harvester Web — Editable article card and PDF reader (js/lit-card.js, js/lit-reader.js). */
+
+/* ── 1. Die aufgeklappte Karte: Abschnitte ──────────────────────────────────────────── */
+html:root .lit-pane { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+html:root .lit-sec { border: 1px solid var(--border-subtle, var(--border)); border-radius: var(--radius-md, 10px); background: var(--surface-2, transparent); }
+html:root .lit-sec > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px 4px 12px; cursor: pointer; list-style: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html:root .lit-sec > summary::-webkit-details-marker { display: none; }
+html:root .lit-sec > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(-45deg); transition: transform .15s; flex: none; margin-right: 2px; }
+html:root .lit-sec[open] > summary::before { transform: rotate(45deg); }
+html:root .lit-sec-t { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); flex: 1; min-width: 0; }
+html:root .lit-sec-n { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--accent-subtle); color: var(--accent); }
+html:root .lit-sec-body { padding: 4px 12px 12px; }
+html:root .lit-sec-a { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+html:root .lit-sec-a svg { width: 13px; height: 13px; }
+html:root .lit-sec-a:hover:not(:disabled) { background: var(--accent-subtle); }
+html:root .lit-sec-a:disabled { opacity: .45; cursor: default; }
+html:root .lit-sec-gefahr { color: var(--danger); }
+html:root .lit-sec-a:focus-visible, html:root .lit-wert:focus-visible, html:root .lit-n2-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+html:root .lit-h5 { margin: 12px 0 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+html:root .lit-leer { margin: 4px 0; color: var(--text-muted); font-size: .84rem; }
+html:root .lit-hinweis { margin: 6px 0 0; color: var(--text-muted); font-size: .78rem; }
+html:root .lit-eigen { font-style: normal; font-size: .7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--accent-subtle); color: var(--accent); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+
+/* Angaben: Name über oder neben dem Wert */
+html:root .lit-info { display: grid; grid-template-columns: minmax(0, 1fr); }
+html:root .lit-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 6px 0; border-top: 1px solid var(--border-subtle, var(--border)); }
+html:root .lit-row:first-child { border-top: 0; }
+html:root .lit-k { font-size: .78rem; color: var(--text-muted); padding-top: 6px; }
+html:root .lit-k em { color: var(--accent); font-style: normal; font-size: .7rem; vertical-align: 1px; }
+html:root .lit-v { min-width: 0; display: flex; align-items: flex-start; gap: 6px; }
+html:root .lit-wert { flex: 1; min-width: 0; display: block; padding: 6px 8px; margin: -2px -4px; border-radius: 8px; font-size: .9rem; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; cursor: text; border: 1px solid transparent; }
+html:root .lit-wert:hover { background: var(--surface-3, var(--accent-subtle)); }
+html:root .lit-plus { color: var(--text-faint, var(--text-muted)); font-style: italic; }
+html:root .lit-geaendert .lit-wert { background: var(--accent-subtle); }
+html:root .lit-nurlesen .lit-wert { cursor: default; }
+html:root .lit-ext { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--accent); }
+html:root .lit-ext svg { width: 15px; height: 15px; }
+html:root .lit-edit { width: 100%; font-size: 16px; min-height: 40px; resize: vertical; box-sizing: border-box; }
+html:root .lit-typ { max-width: 100%; min-height: 36px; }
+html:root .lit-info-fuss { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+@media (max-width: 560px) { html:root .lit-row { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 6px 0 8px; } html:root .lit-k { padding-top: 0; } html:root .lit-wert { margin-left: 0; margin-right: 0; padding: 8px; min-height: 40px; box-sizing: border-box; } }
+
+/* Abstract */
+html:root .lit-abs .article-detail-head-inline { display: flex; align-items: center; gap: 8px; }
+html:root .lit-abs .article-detail-head-inline .article-detail-title { margin-right: auto; }
+html:root .lit-abs .article-speak-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+html:root .lit-abs-edit { width: 100%; min-height: 9rem; font-size: 16px; line-height: 1.55; resize: vertical; box-sizing: border-box; }
+html:root .lit-abs-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+html:root .lit-status2 { font-size: .78rem; color: var(--text-muted); min-height: 1.1em; }
+html:root .lit-st-ok { color: var(--green, #2ea36f); } html:root .lit-st-err { color: var(--danger); font-weight: 600; } html:root .lit-st-bit { color: var(--text-muted); }
+html:root .lit-pane > .lit-status2 { padding: 0 4px; }
+
+/* Anhänge */
+html:root .lit-files2, html:root .lit-notes2, html:root .lit-annots2 { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+html:root .lit-f2 { display: flex; align-items: stretch; gap: 4px; border: 1px solid var(--border-subtle, var(--border)); border-radius: 10px; background: var(--bg); }
+html:root .lit-f2-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 48px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+html:root .lit-f2-open:hover { background: var(--surface-3, var(--accent-subtle)); }
+html:root .lit-f2-i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 40px; border-radius: 6px; background: var(--surface-3, var(--surface-2)); color: var(--text-muted); font-size: .62rem; font-weight: 800; letter-spacing: .04em; }
+html:root .lit-f2-i svg { width: 16px; height: 16px; }
+html:root .lit-f2-pdf { background: #d6453d; color: #fff; }
+html:root .lit-f2-n { min-width: 0; display: flex; flex-direction: column; }
+html:root .lit-f2-n b { font-size: .88rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .lit-f2-n small { color: var(--text-muted); font-size: .74rem; }
+html:root .lit-f2-m { flex: none; width: 44px; background: none; border: 0; color: var(--text-muted); cursor: pointer; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
+html:root .lit-f2-m svg { width: 18px; height: 18px; } html:root .lit-f2-m:hover { background: var(--surface-3, var(--accent-subtle)); }
+html:root .lit-dropzone2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 10px; color: var(--text-muted); font-size: .78rem; }
+html:root .lit-dropzone2.lit-drop2 { border-color: var(--accent); background: var(--accent-subtle); }
+
+/* Notizen und Annotationen */
+html:root .lit-n2 { border: 1px solid var(--border-subtle, var(--border)); border-radius: 10px; background: var(--bg); padding: 8px 10px; }
+html:root .lit-n2-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.5; cursor: text; border-radius: 6px; min-height: 28px; }
+html:root .lit-n2-fuss { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+html:root .lit-n2-fuss small { color: var(--text-muted); font-size: .72rem; }
+html:root .lit-note-edit { width: 100%; font-size: 16px; min-height: 6rem; resize: vertical; box-sizing: border-box; }
+html:root .lit-a2 { border: 1px solid var(--border-subtle, var(--border)); border-radius: 10px; background: color-mix(in srgb, var(--ann, #f5d142) 14%, var(--bg)); padding: 8px 10px; }
+html:root .lit-a2 blockquote { margin: 0 0 4px; font-size: .86rem; font-style: italic; line-height: 1.45; color: var(--text); }
+html:root .lit-a2-t { font-size: .88rem; }
+html:root .lit-a2-f { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 6px; }
+html:root .lit-a2-f .lit-sec-a:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Schlagwörter, Sammlungen, Zitieren */
+html:root .lit-chips2 { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+html:root .lit-chip2 { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); overflow: hidden; }
+html:root .lit-chip2 > svg { width: 13px; height: 13px; margin-left: 9px; color: var(--accent); }
+html:root .lit-chip2-t { min-height: 32px; padding: 2px 4px 2px 9px; background: none; border: 0; color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .lit-chip2-x { width: 32px; min-height: 32px; background: none; border: 0; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+html:root .lit-chip2-x svg { width: 12px; height: 12px; } html:root .lit-chip2-x:hover { color: var(--danger); }
+html:root .lit-tagform { display: flex; gap: 6px; margin-bottom: 8px; } html:root .lit-tagform input { flex: 1; min-width: 0; font-size: 16px; min-height: 40px; }
+html:root .lit-coll-sel { max-width: 100%; min-height: 40px; }
+html:root .lit-cite-k { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } html:root .lit-cite-k select { min-height: 38px; }
+html:root .lit-cite-t { padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border-subtle, var(--border)); font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+
+/* ── 2. Der Leser ──────────────────────────────────────────────────────────────────── */
+html.lr-an, html.lr-an body { overscroll-behavior: none; }
+.lit-leser { position: fixed; inset: 0; z-index: 1500; display: flex; flex-direction: column; background: rgb(var(--t-bg, 13 17 23)); color: var(--text); font-family: inherit; }
+.lit-leser * { box-sizing: border-box; }
+.lr-kopf { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: rgb(var(--t-s, 22 27 34)); border-bottom: 1px solid var(--border); }
+.lr-titel { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.lr-titel b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-titel small { color: var(--text-muted); font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-werk { display: flex; align-items: center; gap: 4px; flex: none; }
+.lr-knopf { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lr-knopf svg { width: 20px; height: 20px; }
+.lr-knopf:hover:not(:disabled) { background: var(--accent-subtle); }
+.lr-knopf[aria-pressed="true"] { background: var(--accent-subtle); color: var(--accent); }
+.lr-knopf:disabled { opacity: .35; cursor: default; }
+.lr-knopf:focus-visible, .lr-thumb:focus-visible, .lr-ann:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lr-zoom { min-width: 62px; }
+.lr-koerper { flex: 1; min-height: 0; display: flex; position: relative; }
+.lr-leiste { flex: none; width: 208px; display: flex; flex-direction: column; background: rgb(var(--t-s, 22 27 34)); border-right: 1px solid var(--border); min-height: 0; }
+.lr-leiste[hidden] { display: none; }
+.lr-leiste-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.lr-leiste-tabs button { flex: 1; min-height: 44px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.lr-leiste-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.lr-n { margin-left: 5px; font-size: .7rem; } .lr-n:empty { display: none; }
+.lr-leiste-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; }
+.lr-thumbs { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.lr-thumb { width: 100%; max-width: 132px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 4px; border-radius: 8px; color: var(--text-muted); cursor: pointer; }
+.lr-thumb-r { display: block; width: 100%; aspect-ratio: 3 / 4; background: #fff; border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+.lr-thumb canvas { display: block; width: 100%; height: 100%; }
+.lr-thumb.lr-aktiv { background: var(--accent-subtle); color: var(--accent); } .lr-thumb.lr-aktiv .lr-thumb-r { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.lr-thumb small { font-size: .72rem; }
+.lr-anns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lr-ann { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 1px solid var(--border-subtle, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--ann) 14%, var(--bg)); color: var(--text); font: inherit; font-size: .8rem; cursor: pointer; }
+.lr-ann-k { font-size: .7rem; font-weight: 700; color: var(--text-muted); } .lr-ann q { quotes: none; font-style: italic; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } .lr-ann-t { color: var(--text-muted); }
+.lr-leer { color: var(--text-muted); font-size: .8rem; padding: 4px; }
+
+/* Bühne: die Seiten */
+.lr-buehne { position: relative; flex: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; background: rgb(var(--t-s2, 33 38 45)); padding: 12px; outline: none; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+.lr-buehne.lr-modus-seite:not(.lr-gezoomt) { touch-action: pan-y; overflow: hidden; display: flex; }
+.lr-seiten { display: flex; flex-direction: column; gap: 12px; width: max-content; min-width: 100%; transform-origin: 0 0; }
+.lr-seiten.lr-modus-seite { gap: 0; min-height: 100%; justify-content: center; }
+.lr-buehne.lr-modus-seite:not(.lr-gezoomt) .lr-seiten { width: 100%; align-items: center; }
+.lr-s { position: relative; flex: none; margin-inline: auto; background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / .35); border-radius: 2px; overflow: hidden; will-change: transform; }
+.lr-s[hidden] { display: none; }
+.lr-s .lr-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lr-s:not(.lr-bereit)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #d0d5db; border-top-color: #6b7280; border-radius: 50%; animation: lr-dreh .8s linear infinite; }
+.lr-s.lr-fehler::after { content: '!'; border: 0; animation: none; text-align: center; line-height: 26px; color: #b42318; font-weight: 800; }
+@keyframes lr-dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lr-s:not(.lr-bereit)::after { animation: none; } }
+.lr-hl { position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: multiply; }
+.lr-hl i { position: absolute; opacity: .5; border-radius: 2px; }
+/* Textebene (wie im Viewer von pdf.js): unsichtbarer Text über der Seite, damit sich markieren und kopieren lässt */
+.textLayer { position: absolute; inset: 0; z-index: 2; overflow: clip; opacity: 1; line-height: 1; text-align: initial; -webkit-text-size-adjust: none; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; caret-color: CanvasText; }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer span.markedContent { top: 0; height: 0; }
+.textLayer ::selection { background: rgb(40 120 255 / .35); color: transparent; }
+.textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }
+.lr-laden { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--text-muted); text-align: center; padding: 24px; }
+.lr-laden.lr-fehler { color: var(--danger); font-weight: 600; cursor: pointer; }
+.lr-bild { display: block; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; cursor: zoom-in; background: #fff; }
+.lr-bild.lr-voll { max-width: none; max-height: none; cursor: zoom-out; }
+.lit-leser[data-modus="bild"] .lr-buehne { display: flex; }
+
+/* Fußleiste (Blättern, bei Touch auch Zoom) */
+.lr-fuss { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 8px; padding-bottom: max(4px, env(safe-area-inset-bottom)); background: rgb(var(--t-s, 22 27 34)); border-top: 1px solid var(--border); }
+.lr-fuss[hidden] { display: none; }
+.lr-seitenwahl { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: .85rem; }
+.lr-seitenwahl input { width: 4.2em; height: 40px; text-align: center; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; -moz-appearance: textfield; }
+.lr-seitenwahl input::-webkit-inner-spin-button { display: none; }
+.lr-fuss-ab { display: inline-flex; gap: 2px; margin-left: 8px; }
+.lr-nur-schmal { display: none; }
+@media (max-width: 899px) { .lr-nur-breit { display: none; } .lr-nur-schmal { display: inline-flex; } .lr-fuss { justify-content: space-between; } .lr-fuss-ab { margin-left: 0; } }
+@media (max-width: 899px) { .lr-leiste { position: absolute; z-index: 5; left: 0; top: 0; bottom: 0; width: min(300px, 86vw); box-shadow: 8px 0 30px rgb(0 0 0 / .45); } }
+@media (max-height: 460px) { .lr-kopf { padding-block: 2px; } .lr-knopf { height: 38px; } .lr-fuss { padding-block: 2px; } .lr-seitenwahl input { height: 34px; } .lr-titel small { display: none; } }
+
+/* Farbleiste bei markiertem Text und Fenster einer Annotation */
+.lr-farbleiste { position: absolute; z-index: 10; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px; background: rgb(var(--t-s, 22 27 34)); border: 1px solid var(--border); box-shadow: 0 6px 24px rgb(0 0 0 / .45); }
+.lr-farbe { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgb(0 0 0 / .25); background: var(--c); cursor: pointer; padding: 0; }
+.lr-farbe.lr-an { box-shadow: 0 0 0 2px rgb(var(--t-s, 22 27 34)), 0 0 0 4px var(--accent); }
+.lr-farbe-t { min-width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; }
+.lr-farbe-t svg { width: 16px; height: 16px; }
+.lr-pop { position: absolute; z-index: 11; left: 50%; bottom: 76px; transform: translateX(-50%); width: min(420px, calc(100% - 16px)); max-height: 60%; overflow: auto; padding: 12px; border-radius: 14px; background: rgb(var(--t-s, 22 27 34)); border: 1px solid var(--border); box-shadow: 0 10px 40px rgb(0 0 0 / .5); }
+.lr-pop-k { display: flex; align-items: center; justify-content: space-between; font-size: .78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+.lr-pop-k .lr-knopf { min-width: 36px; height: 36px; } .lr-pop-k svg { width: 14px; height: 14px; }
+.lr-pop blockquote { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; background: var(--surface-2); font-style: italic; font-size: .86rem; max-height: 7rem; overflow: auto; }
+.lr-pop textarea { width: 100%; font-size: 16px; resize: vertical; }
+.lr-pop-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; } .lr-farben { display: inline-flex; gap: 6px; }
+
+/* Querformat auf dem Telefon: Leiste schmal halten */
+@media (max-width: 899px) and (orientation: landscape) { .lr-titel small { display: none; } }
+
+/* ── 4. Karte: Dokumenttyp-Symbol links, Zähler als Merkmal am Knopf ───────────────────── */
+html:root .lit-typ-ic { position: absolute; left: 14px; top: 40px; z-index: 1; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); cursor: default; }
+html:root .lit-typ-ic svg { width: 20px; height: 20px; display: block; }
+html:root .lit-typ-ic[data-grp="artikel"] { color: var(--accent); }
+html:root .lit-typ-ic[data-grp="buch"] { color: #c98a2b; }
+html:root .lit-typ-ic[data-grp="konferenz"] { color: #7f8fe0; }
+html:root .lit-typ-ic[data-grp="bericht"] { color: #c0687d; }
+html:root .lit-typ-ic[data-grp="medien"] { color: #d36aa2; }
+html:root .lit-typ-ic[data-grp="digital"] { color: #3f9fd3; }
+html:root .lit-typ-ic[data-grp="recht"] { color: #8d93a0; }
+html:root .article-badges .badge-doctype { display: none; }     /* das Symbol links ersetzt die Typ-Marke */
+html:root .ln-compact .article-item:not(.expanded) { min-height: 68px; }
+html:root .lit-typ-vor { display: inline-flex; width: 20px; height: 20px; margin-right: 8px; color: var(--text-muted); flex: none; }
+html:root .lit-typ-vor svg { width: 20px; height: 20px; }
+html:root .lit-info .lit-v:has(.lit-typ) { align-items: center; }
+html:root .lr2-typ { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+html:root .lr2-typ svg { width: 16px; height: 16px; }
+
+/* Knöpfe der Kartenzeile: das Symbol sitzt mittig, der Zähler ist ein Merkmal oben rechts (liegt nicht im Fluss, verschiebt nichts und deckt keinen Text ab) */
+html:root .article-tag-row-actions .badge, html:root .article-tag-row-actions .badge.article-speak-btn, html:root .article-tag-row-actions .badge.article-translate-btn { position: relative; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+html:root .article-tag-row-actions .badge > svg { display: block; margin: 0; flex: none; }
+html:root .article-tag-row-actions .badge .lit-n { position: absolute; top: -5px; right: -5px; margin: 0; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--accent); color: rgb(var(--t-bg, 13 17 23)); font-size: 10px; font-weight: 800; line-height: 15px; text-align: center; letter-spacing: 0; pointer-events: none; box-shadow: 0 0 0 2px var(--bg); }
+@media (pointer: coarse) { html:root .article-tag-row-actions .badge .lit-n { top: -4px; right: -4px; } }

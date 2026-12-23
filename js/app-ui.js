@@ -108,6 +108,8 @@ window.SLRAppUI = (() => {
     }
     const menu = $('menu-btn');
     if (menu) menu.setAttribute('aria-expanded', String(!state.sidebarCollapsed));
+    // On phones the closed sidebar is off screen, so it must not take the focus either
+    if (sidebarEl) sidebarEl.inert = state.sidebarCollapsed && window.matchMedia('(max-width: 640px)').matches;
   }
 
   function toggleSidebar(state, sidebarEl, $) {
@@ -330,11 +332,6 @@ window.SLRAppUI = (() => {
       const badge = img.closest('.db-card-badge, .search-db-card-badge');
       if (!badge) return;
       if (real(img)) badge.classList.add('has-logo');
-    }, true);
-    // A flag that cannot be loaded (offline, blocked) just disappears.
-    document.addEventListener('error', e => {
-      const img = e.target;
-      if (img instanceof HTMLImageElement && img.classList.contains('flag')) img.style.display = 'none';
     }, true);
   }
 

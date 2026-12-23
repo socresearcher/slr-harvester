@@ -1018,6 +1018,7 @@ window.SLRApp = (() => {
 		localStorage.setItem('slr-openalex-key', state.settings.openAlexKey);
 		localStorage.setItem('slr-openalex-email', state.settings.openAlexEmail);
 
+		if (window.SLRAutoTagPlus) window.SLRAutoTagPlus.laden(config);
 		const rawRules = config && config.AutoTagRules;
 		if (Array.isArray(rawRules)) {
 			state.autoTagRules = rawRules;
@@ -3480,6 +3481,7 @@ window.SLRApp = (() => {
 		{ color: 'Gold', tag: 'Futures & Foresight', keywords: ['futures studies', 'foresight', 'scenario', 'horizon scanning', 'forecast', 'future studies', 'anticipation', 'strategic foresight'] },
 		{ color: 'Steel Blue', tag: 'Natural Sciences', keywords: ['physics', 'chemistry', 'biolog', 'mathematics', 'geology', 'geoscience', 'earth science', 'ecology', 'biochemistry', 'molecular', 'cell biology', 'astrophysics', 'environmental science'] },
 	];
+	if (window.SLRAutoTagPlus) window.SLRAutoTagPlus.ergaenzen(JOURNAL_TAG_RULES);   // a few unambiguous extra keywords
 
 	const OPENALEX_CATEGORY_RULES = [
 		{ color: 'Blue', tag: 'Computer Science', keywords: ['computer science', 'artificial intelligence', 'machine learning', 'human computer interaction', 'information systems', 'software engineering'] },
@@ -3629,7 +3631,8 @@ window.SLRApp = (() => {
 			// that Auto-Tag Rules doesn't expose for editing — deliberately out
 			// of scope, since unifying it with the freely-editable keyword rules
 			// below would mean guessing which edits should carry over to it too.
-			const openAlexCategoryMatch = inferTagFromOpenAlexCategories(article, { has: isCategoryEnabled });
+			// The OpenAlex mapping only knows disciplines, so it must not come first in the schemes Method and Themes.
+			const openAlexCategoryMatch = (window.SLRAutoTagPlus && window.SLRAutoTagPlus.schema() !== 'disziplinen') ? null : inferTagFromOpenAlexCategories(article, { has: isCategoryEnabled });
 			if (openAlexCategoryMatch) return openAlexCategoryMatch;
 
 			const fields = [
@@ -3661,6 +3664,7 @@ window.SLRApp = (() => {
 				return sum + (keywordMatches(fullText, kw) ? 1 : 0);
 			}, 0);
 			let best = null;
+			const scores = [];
 			for (const rule of effectiveRules) {
 				if (!isCategoryEnabled(rule.tag)) continue;
 				if (!tagsConfig[rule.color] && tagsConfig[rule.color] !== undefined) continue;
@@ -3703,13 +3707,16 @@ window.SLRApp = (() => {
 					score -= techContextHits * 4;
 				}
 				if (score <= 0) continue;
+				scores.push({ color: rule.color, tag: rule.tag, score });
 				if (!best || score > best.score) best = { color: rule.color, tag: rule.tag, score };
 			}
+			if (window.SLRAutoTagPlus) return window.SLRAutoTagPlus.entscheide(best, scores);   // precision: Balanced or Strict
 			return best ? { color: best.color, tag: best.tag } : null;
 		}
 
 		const updates = {};
 		let matched = 0;
+		if (window.SLRAutoTagPlus) window.SLRAutoTagPlus.zaehlerNull();
 
 		// Matching is pure local computation (no network I/O), so we chunk it
 		// and yield periodically purely to let the progress overlay paint —
@@ -3776,7 +3783,7 @@ window.SLRApp = (() => {
 			state.articles = SLRData.getArticles(state.projectData);
 			hideFetchProgress();
 			renderCurrentView();
-			showToast(`Auto-tagged ${matched} article${matched !== 1 ? 's' : ''}.`, false);
+			showToast(`Auto-tagged ${matched} article${matched !== 1 ? 's' : ''}.` + (window.SLRAutoTagPlus ? window.SLRAutoTagPlus.hinweis() : ''), false);
 		} catch (err) {
 			hideFetchProgress();
 			showToast('Auto-tag failed: ' + (err.message || String(err)), true);
@@ -4216,6 +4223,12 @@ window.SLRApp = (() => {
 			}
 			const rt = e.target.closest('[data-results-tab]');
 			if (rt) { navigate(rt.dataset.resultsTab); return; }
+			const lang = e.target.closest('[data-language]');
+			if (lang && lang.dataset.language !== SLRLang.l) {
+				try { localStorage.setItem('slr-language', lang.dataset.language); location.reload(); }
+				catch (_) { showToast('This browser blocks local storage, so the language cannot be kept.', true); }
+				return;
+			}
 			const style = e.target.closest('[data-style-key]');
 			if (style) {
 				SLRAppUI.applyStyle(style.dataset.styleKey, $);
@@ -4229,12 +4242,18 @@ window.SLRApp = (() => {
 		$('menu-btn')?.addEventListener('click', () => {
 			state.sidebarCollapsed = false;
 			SLRAppUI.setSidebarCollapsed(state, _sidebar, $);
+			(_sidebar.querySelector('.nav-item.active') || _sidebar.querySelector('.nav-item'))?.focus({ preventScroll: true });
 		});
+		// The closed sidebar is only out of reach on phones: check again when the width changes.
+		window.matchMedia('(max-width: 640px)').addEventListener('change', () => SLRAppUI.setSidebarCollapsed(state, _sidebar, $));
+		$('skip-link')?.addEventListener('click', e => { e.preventDefault(); $('view-container')?.focus(); });
 
 		// Clicking the dimmed content, or Escape, closes the sidebar.
 		$('sidebar-backdrop')?.addEventListener('click', () => SLRAppUI.collapseSidebar(state, _sidebar, $));
 		document.addEventListener('keydown', e => {
-			if (e.key === 'Escape') SLRAppUI.collapseSidebar(state, _sidebar, $);
+			if (e.key !== 'Escape' || state.sidebarCollapsed) return;
+			SLRAppUI.collapseSidebar(state, _sidebar, $);
+			const menu = $('menu-btn'); if (menu && menu.offsetParent) menu.focus();
 		});
 		document.addEventListener('fullscreenchange', () => SLRAppUI.updateFullscreenButton($));
 		document.addEventListener('webkitfullscreenchange', () => SLRAppUI.updateFullscreenButton($));

@@ -4,92 +4,56 @@ __pycache__/
 venv/
 .venv/
 
-# IDEs / OS
+# Editors, operating systems, local tools
 .DS_Store
+Thumbs.db
+desktop.ini
+*.ico
 .idea/
 .vscode/
 .claude/
-Thumbs.db
+.wrangler/
 
-# Project data folders (a local workspace may live in this folder)
+# Project data (a local workspace may live in this folder)
 projects/
 results/
+projects.json
 query_history.json
+query_favorites.json
 search_log.json
 slr_global_tags.json
 tag_aliases.json
 tags_config.json
-query_favorites.json
 
-# Local config
+# Local configuration and keys
 slr_config.json
 api_keys.txt
-projects.json
+.env
+.env.*
+.dev.vars
+*.pem
 
-# Local backup copies
+# Local copies and logs
 backups/
+*.log
+*.bak
 
-# Wrangler-Zwischenspeicher (entsteht beim Ausfuehren von wrangler in diesem Ordner)
-.wrangler/
-
-# Dev-only AI-agent instructions, not part of the public repo
-CLAUDE.md
-
-# Arbeitsunterlagen aus der Workspace-Neuordnung: SKILL.md beschreibt den
-# projektlokalen Arbeitsablauf, AGENTS.md die Anweisungen fuer Assistenten,
-# TODO.md den offenen Bestand samt bewusst nicht behobener Punkte. Alles drei
-# ist internes Handwerkszeug und gehoert nicht in ein oeffentliches Repo.
-# Mit fuehrendem Schraegstrich verankert, damit die Muster nur die Dateien im
-# Wurzelverzeichnis treffen - AGENTS.md und TODO.md sind gelaeufige Namen, die
-# spaeter auch in einem Unterordner auftauchen koennen.
-/SKILL.md
-/AGENTS.md
-/TODO.md
-
-# Internal security planning notes — never publish a roadmap of unfixed gaps
-SECURITY_PLAN.md
-
-# Interne Deployment-Dokumentation (SLR Harvester) — beschreibt Projektkennungen,
-# Datenbankstruktur und offene Sicherheitspunkte; gehoert nicht in ein oeffentliches Repo.
-SUPABASE.md
-INFRASTRUKTUR.md
-
-# Internes Arbeitspapier samt Satzumgebung — NIEMALS veroeffentlichen.
-# Der Ordner enthaelt das Papier (PAPER.md), die daraus erzeugte Satzfassung,
-# das Titelbild und die fertigen PDF/HTML-Ausgaben. Er benennt offene
-# Sicherheitspunkte und Kontenstrukturen und gehoert unter keinen Umstaenden
-# in ein oeffentliches Repository.
+# Internal working files: never part of the public repository. The deployment
+# workflow stops if one of them is tracked. "**/" also catches them after a
+# folder has been renamed.
 paper/
-
-# Frueherer Ablageort derselben Datei (jetzt unter paper/PAPER.md).
-# Eintrag bleibt, damit eine alte Arbeitskopie sie nicht doch noch mitnimmt.
-PAPER.md
-
-# Windows-Ordnersymbol (lokale Darstellung, nichts fuer das Repo)
-desktop.ini
-*.ico
-
-# Interne Entwicklungsunterlagen, ueberall im Baum (Historienbereinigung
-# 16.09.2026). Die Eintraege weiter oben sind auf feste Pfade verankert; diese
-# hier fangen dieselben Dateien auch nach einem Umbenennen des Ordners ab —
-# genau so waren TASKS.md und SUGGESTIONS.md unter slr-harvester-web/ einmal
-# in die Historie geraten. Der Workflow prueft zusaetzlich vor jeder
-# Veroeffentlichung, dass keine dieser Dateien versioniert ist.
+**/PAPER.md
+**/CLAUDE.md
 **/TASKS.md
 **/SUGGESTIONS.md
-**/CLAUDE.md
 **/SECURITY_PLAN.md
 **/INFRASTRUKTUR.md
 **/SUPABASE.md
-**/PAPER.md
-
-# File-based prompt inbox (see CLAUDE.md, "Prompt Inbox — prompts/"). These
-# are internal work orders for AI-assisted sessions, same category as
-# TASKS.md/SUGGESTIONS.md above — never meant for the public repo.
+/AGENTS.md
+/SKILL.md
+/TODO.md
 /prompts/
 .github/copilot-instructions.md
 .github/instructions/
 .github/prompts/
 *.prompt.md
-*.log
-*.bak

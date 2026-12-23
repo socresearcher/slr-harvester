@@ -397,7 +397,17 @@ window.SLRData = (() => {
 
   /** Wurde diese Arbeit abgetragen? Dann steht das Datum im Datensatz. */
   function istAbgetragen(work) {
-    return !!(work && work._pruned);
+    return !!(work && work._pruned && !work._restored);
+  }
+
+  /**
+   * A thinned-out record gets a field back from Crossref or OpenAlex: note the day.
+   * The text may differ from what the search returned at the time, and that must
+   * stay visible in a review (see restoredNote in views.js).
+   */
+  function markRestored(work) {
+    if (istAbgetragen(work)) work._restored = new Date().toISOString().slice(0, 10);
+    return work;
   }
 
   /**
@@ -535,6 +545,7 @@ window.SLRData = (() => {
         const out = Object.assign({}, r);
         for (const f of NACHLADBARE_FELDER) delete out[f];
         out._pruned = datum;
+        delete out._restored;
         return out;
       }),
     }));
@@ -732,6 +743,7 @@ window.SLRData = (() => {
     expandSearchLog,
     describeStoredLog,
     compactSearchLog,
+    markRestored,
     planPruning,
     NACHLADBARE_FELDER,
     measureProject,

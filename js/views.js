@@ -8,6 +8,9 @@
 
 window.SLRViews = (() => {
 
+  // Shown under About; the same number as in CHANGELOG.md and in the release tag.
+  const VERSION = '2.1.0';
+
   const TAG_FILTER_NONE = '__none__';
 
   // Which article fields the shared list-toolbar search box matches against
@@ -1414,7 +1417,7 @@ window.SLRViews = (() => {
                ${SLRIcons.speaker}<span class="article-speak-label">Read aloud</span>
              </button>
            </div>
-           <div class="article-abstract">${esc(a.abstract)}</div>
+           <div class="article-abstract">${esc(a.abstract)}</div>${a._restored ? `<p class="article-restored">Thinned out on ${esc(a._pruned)}, fetched again on ${esc(a._restored)}. The text may differ from the original search result.</p>` : ''}
          </div>`
       : `<div class="article-detail-block"><div class="article-abstract no-abstract">No abstract available.</div></div>`;
 
@@ -1427,6 +1430,7 @@ window.SLRViews = (() => {
              data-selected="${a.selected ? 'true' : 'false'}"
              data-corpus="${a.corpus ? 'true' : 'false'}">
           ${window.SLRAuswahl ? SLRAuswahl.ck(a) : ''}
+          ${window.SLRLit && SLRLit.typIcon ? SLRLit.typIcon(a) : ''}
           <div class="article-item-header">
             <div class="article-badges">
               <div class="article-badges-row">
@@ -1450,6 +1454,7 @@ window.SLRViews = (() => {
                 </div>
                 <div class="article-meta-line article-meta-facts">${factsHTML}
                 </div>
+                ${window.SLRLit && SLRLit.tagZeile ? SLRLit.tagZeile(a) : ''}
               </div>
             </div>
           </div>
@@ -1464,6 +1469,7 @@ window.SLRViews = (() => {
               ${networkBadge}
             </span>
             <span class="article-tag-row-actions">
+              ${window.SLRLit ? SLRLit.knopf(a) : ''}
               ${window.SLRAuswahl ? SLRAuswahl.noteBtn(a) : ''}
               <button class="badge badge-toggle badge-dim"
                       data-action="share-article"
@@ -1481,11 +1487,12 @@ window.SLRViews = (() => {
           </div>
 
           <div class="article-detail">
-            ${abstract}
+            ${window.SLRLit && SLRLit.abstractBlock ? SLRLit.abstractBlock(a) : abstract}
             ${affiliationCountryDetail}
             ${affiliationsDetail}
             ${idRow}
             ${comment}
+            ${window.SLRLit ? SLRLit.detail(a) : ''}
           </div>
         </div>`;
   }
@@ -1496,6 +1503,15 @@ window.SLRViews = (() => {
   // it turns into a stop button, and it resets itself when the text ends or
   // something else takes over the speaker.
   let unwatchSpeaking = null;
+  function speakAbstract(btn) {
+    const detail = btn.closest('.article-detail');
+    const textEl = detail ? detail.querySelector('.article-abstract') : null;
+    if (!textEl) return;
+    setSpeakBtnState(btn, SLRTts.toggle(textEl.textContent, {
+      onFallback: info => showToastSafe(SLRTts.fallbackMessage(info)),
+    }));
+  }
+
   function setSpeakBtnState(btn, on) {
     const label = btn.querySelector('.article-speak-label');
     const icon  = btn.querySelector('svg');
@@ -1615,6 +1631,8 @@ window.SLRViews = (() => {
     const body = shareLongText(article);
 
     const items = [
+      window.SLRCardImage ? { key: 'image', icon: window.SLRCardImage.icon, label: 'Card as image …' } : null,
+      (window.SLRCardImage && navigator.share) ? { key: 'system', icon: SLRIcons.share, label: 'Share …' } : null,
       { key: 'copy',     icon: SLRIcons.copy,     label: 'Copy citation' },
       p.url ? { key: 'copyLink', icon: SLRIcons.link, label: 'Copy link' } : null,
       { key: 'mail',     icon: SLRIcons.mail,     label: 'Email' },
@@ -1653,7 +1671,12 @@ window.SLRViews = (() => {
       const key = btn.dataset.share;
       closeSharePopup();
       try {
-        if (key === 'copy') {
+        if (key === 'image') {
+          const card = anchorEl.closest && anchorEl.closest('.article-item'); if (card) window.SLRCardImage.open(card);
+        } else if (key === 'system') {
+          try { await navigator.share(p.url ? { title: p.title, text: p.text, url: p.url } : { title: p.title, text: p.text }); }
+          catch (e) { if (!e || (e.name !== 'AbortError' && e.name !== 'NotAllowedError')) throw e; }
+        } else if (key === 'copy') {
           await copyToClipboard(body);
           showToastSafe('Citation copied');
         } else if (key === 'copyLink') {
@@ -1695,7 +1718,7 @@ window.SLRViews = (() => {
     const article = articles.find(a => (a.eid || a._id) === eid);
     if (!article) return;
 
-    if (navigator.share) {
+    if (navigator.share && !window.SLRCardImage) {      // otherwise the menu below offers the system sheet as well
       const p = shareParts(article);
       try {
         // url getrennt uebergeben, nicht in den Text: Ziele, die einen
@@ -1735,15 +1758,7 @@ window.SLRViews = (() => {
       // Read the abstract aloud. Handled before the eid lookup: the text is
       // right there in the card, so this works even for the rare article
       // without an identifier. A second click stops it again.
-      if (action === 'speak-abstract') {
-        const detail = btn.closest('.article-detail');
-        const textEl = detail ? detail.querySelector('.article-abstract') : null;
-        if (!textEl) return;
-        setSpeakBtnState(btn, SLRTts.toggle(textEl.textContent, {
-          onFallback: info => showToastSafe(SLRTts.fallbackMessage(info)),
-        }));
-        return;
-      }
+      if (action === 'speak-abstract') { speakAbstract(btn); return; }
 
       // Pure UI state, no article identity needed — handled before the eid
       // lookup below so it still works even on the rare article with none.
@@ -1901,6 +1916,7 @@ window.SLRViews = (() => {
       { icon: SLRIcons.download, label: 'Download .ris  (Zotero, Citavi, EndNote)', onClick: () => exportArticleList(articles, 'ris', scopeLabel) },
       { icon: SLRIcons.download, label: 'Download .bib  (BibTeX, Citavi)', onClick: () => exportArticleList(articles, 'bib', scopeLabel) },
       { icon: SLRIcons.download, label: 'Download .csv', onClick: () => exportArticleList(articles, 'csv', scopeLabel) },
+      ...(window.SLRLit ? SLRLit.exportItems(articles, scopeLabel) : []),
     ]);
   }
 
@@ -2198,6 +2214,7 @@ window.SLRViews = (() => {
     else if (article.selected) marken.push({ tag: 'SLR: selected' });
     if (marken.length) eintrag.tags = marken;
 
+    if (window.SLRLit && SLRLit.zoteroPlus) SLRLit.zoteroPlus(eintrag, article);
     if (sammlung) eintrag.collections = [sammlung];
     return eintrag;
   }
@@ -2388,6 +2405,7 @@ window.SLRViews = (() => {
       const eid = escBib(article.eid || article._id);
       if (eid) fields.push(`  note = {EID: ${eid}}`);
 
+      if (window.SLRLit && SLRLit.bibPlus) fields.push(...SLRLit.bibPlus(article));      // volume, issue, pages, publisher, editors, tags
       return `@${typ.bib}{${key},\n${fields.join(',\n')}\n}`;
     }).join('\n\n');
   }
@@ -2465,6 +2483,7 @@ window.SLRViews = (() => {
       const eid = risSafe(article.eid || article._id);
       if (eid) lines.push(`ID  - ${eid}`);
 
+      if (window.SLRLit && SLRLit.risPlus) lines.push(...SLRLit.risPlus(article));
       lines.push('ER  -');
       return lines.join('\n');
     }).join('\n\n');
@@ -2510,6 +2529,7 @@ window.SLRViews = (() => {
       article.source || '',
       article.docType || ''
     ]));
+    if (window.SLRLit && SLRLit.csvPlus) { headers.push(...SLRLit.csvPlus.kopf); rows.forEach((r, i) => r.push(...SLRLit.csvPlus.werte(articles[i]))); }      // extra columns at the end, the existing ones keep their place
     return [headers, ...rows]
       .map(line => line.map(csvEscape).join(','))
       .join('\n');
@@ -2846,6 +2866,9 @@ window.SLRViews = (() => {
       });
     }
 
+    // Reference library: collection, keyword, with full text, with notes
+    if (window.SLRLit) list = SLRLit.filter(list, filter);
+
     // Year
     const yFrom = parseInt(filter.yearFrom, 10) || 0;
     const yTo   = parseInt(filter.yearTo,   10) || 9999;
@@ -2979,7 +3002,7 @@ window.SLRViews = (() => {
           </div>
           <button type="button" class="articles-action-btn search-fields-toggle" id="search-fields-toggle"
                   data-fields="${esc(fields.join(','))}" title="Choose which fields the search box matches against">
-            ${SLRIcons.filter} Fields (${fields.length})
+            ${SLRIcons.rows} Fields (${fields.length})
           </button>
           <select class="filter-select" id="${sortId}" title="Sort order">
             <option value="newest" ${sortValue==='newest'?'selected':''}>Newest first</option>
@@ -4006,7 +4029,9 @@ window.SLRViews = (() => {
       if (steps) {
         [...steps.children].forEach(child => {
           if (child.classList.contains('prisma-box')) {
-            const bc2  = child.style.borderLeftColor || '#64A8FF';
+            // The computed colour of the bar: the box itself may carry var(--viz-accent), which no other program resolves
+            const bar2 = child.querySelector('.prisma-pbar-fill');
+            const bc2  = (bar2 && getComputedStyle(bar2).backgroundColor) || '#64A8FF';
             const pct2 = parseFloat(child.querySelector('.prisma-pbar-fill')?.style.width || '100');
             ctx.fillStyle = sfC; ctx.strokeStyle = bdC; ctx.lineWidth = 1;
             ctx.beginPath(); ctx.roundRect(ox, y, boxW, 62, 4); ctx.fill(); ctx.stroke();
@@ -4442,7 +4467,7 @@ window.SLRViews = (() => {
       const gridHTML = ticks.map(t => `
         <div class="viz-year-grid-line" style="bottom:${(t / topValue * 100).toFixed(2)}%">
           <span class="viz-year-grid-label">${t}</span>
-        </div>`).join('');
+        </div>`).join('') + `<div class="viz-year-axis" aria-hidden="true">${ticks.map(t => `<span style="bottom:${(t / topValue * 100).toFixed(2)}%">${t}</span>`).join('')}</div>`;
 
       const counts = years.map(([, tagMap]) => {
         const total = [...tagMap.values()].reduce((s, v) => s + v.count, 0);
@@ -4577,22 +4602,22 @@ window.SLRViews = (() => {
             ${mkBox('identification', 'Identification', nRaw,
               'Records identified from database searches',
               `${nQueries} search quer${nQueries===1?'y':'ies'} \u00b7 starting point`,
-              '#64A8FF', 100)}
+              'var(--viz-accent, #64A8FF)', 100)}
             ${mkConn('duplicates', nDups,  'Records removed before screening', 'Duplicates removed (same EID or DOI across queries)')}
             ${mkBox('screening', 'Screening', nDedup,
               'Records screened after deduplication',
               `${relPct(nDedup, nRaw)}% of identified \u00b7 ${nDedup.toLocaleString()} unique articles`,
-              '#7BD3D3', +relPct(nDedup, nRaw))}
+              'var(--viz-accent, #7BD3D3)', +relPct(nDedup, nRaw))}
             ${mkConn('screening-excluded', nExcl, 'Records excluded', 'Not marked as selected in title / abstract screening')}
             ${mkBox('eligibility', 'Eligibility', stats.selected,
               'Records assessed for eligibility',
               `${relPct(stats.selected, nDedup)}% of screening \u00b7 selected for full-text review`,
-              '#81C995', +relPct(stats.selected, nDedup))}
+              'var(--viz-accent, #81C995)', +relPct(stats.selected, nDedup))}
             ${mkConn('eligibility-excluded', nDrop, 'Records excluded', 'Selected but not included in corpus after full-text review')}
             ${mkBox('included', 'Included', stats.corpus,
               'Studies included in review corpus',
               `${relPct(stats.corpus, stats.selected)}% of eligibility \u00b7 final corpus`,
-              '#00aa55', +relPct(stats.corpus, stats.selected))}
+              'var(--viz-accent, #00aa55)', +relPct(stats.corpus, stats.selected))}
           </div>
           <p class="prisma-hint">Click a stage to jump to its records, or an exclusion step to see what was removed. Drag the handle below to show less/more detail.</p>
         </div>
@@ -5182,7 +5207,7 @@ window.SLRViews = (() => {
       const cacheKey = currentMode;
       const welt = weltweitCache[cacheKey];
 
-      const MODE_BASIS = { all: 'the Initial list', selected: 'the Selected list', corpus: 'the Corpus' };
+      const MODE_BASIS = { all: 'the chosen scope', selected: 'the Selected list', corpus: 'the Corpus' };
       const basisZeile = `<div class="viz-authors-note">Basis: <strong>${subset.length}</strong> article${subset.length !== 1 ? 's' : ''} of ${MODE_BASIS[currentMode] || 'this selection'} as they are right now. Deleted or trashed queries do not count.</div>`;
       const hilfe = `
         <details class="viz-help">
@@ -5199,7 +5224,7 @@ window.SLRViews = (() => {
               OpenAlex answers for up to 50 articles at a time; such a group is called a <em>batch</em>, so 200 articles take 4 requests.
               The answer is not saved anywhere, so it is gone when you leave the chart or reload the page; press the button again
               to repeat it. OpenAlex returns at most 200 authors per batch, so authors cited only once can be missing.</p>
-            <p>Both views use exactly the list shown in the tabs above (All, Selected or Corpus) as it is right now. Deleted or
+            <p>Both views use exactly the scope chosen above (stage and narrowing) as it is right now. Deleted or
               trashed queries do not count.</p>
           </div>
         </details>`;
@@ -5239,7 +5264,7 @@ window.SLRViews = (() => {
     };
 
     // Citation network of the current selection (see buildProjectNetwork).
-    const MODE_NAMES = { all: 'Initial list', selected: 'Selected', corpus: 'Corpus' };
+    const MODE_NAMES = { all: 'chosen scope', selected: 'Selected', corpus: 'Corpus' };
     const renderNetworkPanel = () => {
       const subset = getSubset(currentMode);
       const g = buildProjectNetwork(subset);
@@ -5648,6 +5673,11 @@ window.SLRViews = (() => {
     },
   ];
 
+  // Only with consent: the switch "Logos" in the Databases view (off by default), since
+  // every logo request shows Google the visitor's IP address.
+  const DB_LOGOS_KEY = 'slr-db-logos';
+  const dbLogosOn = () => { try { return localStorage.getItem(DB_LOGOS_KEY) === '1'; } catch (_) { return false; } };
+
   // Logos der Datenbanken. Sie werden beim Anzeigen von Googles Favicon-Dienst geholt
   // (nichts wird gespeichert) und ueber das Buchstabenkuerzel gelegt; app-ui.js
   // (initDbLogos) schaltet sie sichtbar, sobald ein echtes Bild da ist (Googles
@@ -5663,6 +5693,7 @@ window.SLRViews = (() => {
     'orcid.org': 'info.orcid.org',
   };
   function dbLogoImg(url) {
+    if (!dbLogosOn()) return '';
     let host = '';
     try { host = new URL(url).hostname; } catch (_) { return ''; }
     const use = LOGO_HOST[host] || host;
@@ -5745,15 +5776,16 @@ window.SLRViews = (() => {
 
     const toolbar = `
         <div class="databases-toolbar">
-          <span class="databases-toolbar-label">Sort</span>
-          <div class="segc" role="group" aria-label="Sort databases">
-            ${SORTS.map(([k, t]) => `<button type="button" data-db-sort="${k}" aria-pressed="${k === sort}">${t}</button>`).join('')}
-          </div>
-          <span class="databases-toolbar-label databases-toolbar-gap">View</span>
+          <select class="filter-select" id="db-sort" title="Sort databases" aria-label="Sort databases">
+            ${SORTS.map(([k, t]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${t}</option>`).join('')}
+          </select>
           <div class="segc" role="group" aria-label="View">
             <button type="button" data-db-view="list" aria-pressed="${view === 'list'}" title="Show as a list">${SLRIcons.rows}<span class="db-view-label">List</span></button>
             <button type="button" data-db-view="cards" aria-pressed="${view === 'cards'}" title="Show as cards">${SLRIcons.grid}<span class="db-view-label">Cards</span></button>
           </div>
+          <label class="stufen-alle databases-logos" title="Logos come from Google's favicon service, which then sees your IP address. Off: abbreviations, nothing is loaded.">
+            <span>Logos</span><input type="checkbox" class="stufen-sw" id="db-logos"${dbLogosOn() ? ' checked' : ''}>
+          </label>
         </div>`;
 
     container.innerHTML = `
@@ -5788,10 +5820,16 @@ window.SLRViews = (() => {
       try { localStorage.setItem('slr-db-view', btn.dataset.dbView); } catch (_) { /* default next time */ }
       renderDatabases(container);
     }));
-    container.querySelectorAll('[data-db-sort]').forEach(btn => btn.addEventListener('click', () => {
-      try { localStorage.setItem('slr-db-sort', btn.dataset.dbSort); } catch (_) { /* default next time */ }
+    container.querySelector('#db-sort').addEventListener('change', e => {
+      try { localStorage.setItem('slr-db-sort', e.target.value); } catch (_) { /* default next time */ }
       renderDatabases(container);
-    }));
+      container.querySelector('#db-sort').focus();
+    });
+    container.querySelector('#db-logos').addEventListener('change', e => {
+      try { localStorage.setItem(DB_LOGOS_KEY, e.target.checked ? '1' : '0'); } catch (_) { /* stays off */ }
+      renderDatabases(container);
+      container.querySelector('#db-logos').focus();
+    });
     // Opening a source through its card counts as using it (the page itself loads in a new tab).
     container.querySelectorAll('a.db-card[data-db-label]').forEach(a => a.addEventListener('click', () => markDbUsed(a.dataset.dbLabel)));
 
@@ -6045,12 +6083,12 @@ window.SLRViews = (() => {
         { code: 'abstract.search:',                         desc: 'Abstract contains keyword' },
         { code: 'publication_year:>',                       desc: 'Published after year  e.g. publication_year:>2019' },
         { code: 'publication_year:<',                       desc: 'Published before year' },
-        { code: 'type:journal-article',                     desc: 'Journal articles only' },
+        { code: 'type:article',                             desc: 'Articles only' },
         { code: 'type:book-chapter',                        desc: 'Book chapters only' },
         { code: 'open_access.is_oa:true',                   desc: 'Open access only' },
         { code: 'language:en',                              desc: 'English language only' },
-        { code: 'primary_topic.field.display_name.search:', desc: 'Research field / topic' },
-        { code: 'authorships.author.display_name.search:',  desc: 'Author name search' },
+        { code: 'primary_topic.field.id:',                  desc: 'Research field by number  e.g. primary_topic.field.id:33 (Social Sciences)' },
+        { code: 'raw_author_name.search:',                  desc: 'Author name search  e.g. raw_author_name.search:bourdieu' },
       ]},
     ],
 
@@ -6364,7 +6402,7 @@ window.SLRViews = (() => {
             ${isSearch
               ? `<button class="btn-primary search-run-btn" id="search-cancel-btn">Cancel</button>`
               : `<button class="btn-primary search-run-btn" id="search-run-btn" ${noKey ? 'disabled' : ''}>
-                   ${SLRIcons.search} Search
+                   ${SLRIcons.search} Run search
                  </button>`
             }
           </div>
@@ -6416,7 +6454,12 @@ window.SLRViews = (() => {
     // von selbst auf und zu; hier wird nur festgehalten, was der Nutzer
     // entschieden hat.
     container.querySelectorAll('.search-drawer[data-drawer]').forEach(det => {
+      // An open <details> reports "toggle" once when it is inserted; that is not a choice of the user
+      let state = det.open;
       det.addEventListener('toggle', () => {
+        if (det.open === state) return; state = det.open;
+        // On wide windows both lists are held open (see below); only a choice made on a narrow one counts
+        if (window.matchMedia('(min-width: 1024px)').matches) return;
         try { localStorage.setItem('slr-search-drawer2-' + det.dataset.drawer, det.open ? '1' : '0'); }
         catch (_) { /* privates Fenster: dann eben nur fuer diese Sitzung */ }
       });
@@ -6697,12 +6740,17 @@ window.SLRViews = (() => {
     // fehlt, wird das Zuklappen wieder gebraucht und wieder erlaubt.
     const breitGenug = () => window.matchMedia('(min-width: 1024px)').matches;
     const schubladen = [...container.querySelectorAll('.search-drawer')];
+    let warFest = null;
     function schubladenNachPlatz() {
+      if (warFest !== null && !container.contains(schubladen[0])) { window.removeEventListener('resize', schubladenNachPlatz); return; }
       const fest = breitGenug();
+      if (fest === warFest) return;
       schubladen.forEach(d => {
         d.classList.toggle('is-locked-open', fest);
-        if (fest) d.open = true;
+        // Turned back to portrait: what the user had chosen there, closed by default
+        if (fest) d.open = true; else if (warFest) d.open = drawerOpen(d.dataset.drawer, false);
       });
+      warFest = fest;
     }
     schubladen.forEach(d => {
       const kopf = d.querySelector('summary');
@@ -7703,7 +7751,7 @@ window.SLRViews = (() => {
           with your institutional account, and add the
           <a href="https://dev.elsevier.com/support.html" target="_blank" rel="noopener">institutional token</a>
           for full-text or off-campus access.
-          Your key is stored only in your browser's <code>localStorage</code> — never sent to any server.
+          Your key is stored only in your browser's <code>localStorage</code> and, with a local folder, in its <code>slr_config.json</code>. It is sent only to Scopus, with your searches.
         </div>
       </div>
 
@@ -7849,6 +7897,13 @@ window.SLRViews = (() => {
         <p class="settings-group-label">Appearance</p>
         <div class="settings-card">
           <div class="form-field">
+            <label>Language</label>
+            <div class="segc" role="group" aria-label="Language" data-notr>
+              ${[['en', 'English'], ['de', 'Deutsch'], ['es', 'Español']].map(([k, t]) => `<button type="button" lang="${k}" data-language="${k}" aria-pressed="${k === SLRLang.l}">${t}</button>`).join('')}
+            </div>
+            <p class="field-hint">For the interface. Titles, abstracts and your own texts are not translated. The app reloads once.</p>
+          </div>
+          <div class="form-field">
             <label>Colour scheme</label>
             <div class="segc" role="group" aria-label="Colour scheme">
               ${SLRAppUI.THEME_MODES.map(([k, t]) => `<button type="button" data-theme-mode="${k}" aria-pressed="${k === themeMode}">${t}</button>`).join('')}
@@ -7866,11 +7921,6 @@ window.SLRViews = (() => {
 
     container.innerHTML = `
       <div class="settings-view">
-        <div class="view-head">
-          <p class="view-subtitle">
-            <button type="button" class="link-btn" id="settings-privacy-link">See what's stored and why</button>
-          </p>
-        </div>
         ${appearanceHtml}
         ${sidebarHtml}
 
@@ -7914,6 +7964,7 @@ window.SLRViews = (() => {
         <p class="settings-group-label">Tags</p>
         <div id="settings-tags-mount"></div>
 
+        <p class="settings-foot"><button type="button" class="link-btn" id="settings-privacy-link">See what's stored and why</button></p>
       </div>`;
 
     function collectSettingsFromForm() {
@@ -8094,8 +8145,11 @@ window.SLRViews = (() => {
   // with it.
 
   function renderPrivacy(container) {
+    // English in every interface language: a half-translated privacy page would mislead.
+    const english = !window.SLRLang || SLRLang.l === 'en';
     container.innerHTML = `
-      <div class="settings-view">
+      ${english ? '' : '<p class="field-hint" style="margin:0 0 12px">This page is available in English only.</p>'}
+      <div class="settings-view" lang="en" data-notr>
         <div class="view-head">
           <p class="view-subtitle">What this app stores, why, and how to remove it — based on what the code actually does, not a template.</p>
         </div>
@@ -8109,11 +8163,13 @@ window.SLRViews = (() => {
             anywhere, covered further down.</p>
           <ul class="about-feature-list">
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.sun}</span><span><strong>Theme</strong> (<code>slr-theme</code>) &mdash; remembers dark/light mode. Optional; resets to dark if cleared.</span></li>
-            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.projects}</span><span><strong>Layout preferences</strong> (<code>slr-sidebar-collapsed</code>, <code>slr-actions-visible</code>, <code>slr-projects-sort</code>, <code>slr-pinned-projects</code>) &mdash; sidebar collapsed state, toolbar visibility, project sort order, pinned projects. Optional convenience only.</span></li>
+            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.projects}</span><span><strong>Layout preferences</strong> (<code>slr-sidebar-collapsed</code>, <code>slr-actions-visible</code>, <code>slr-projects-sort</code>, <code>slr-pinned-projects</code>, <code>slr-library-tree</code>, <code>slr-detail-mode</code>, <code>slr-show-all</code>, <code>slr-reader</code>, <code>slr-charts</code>, <code>slr-globe-mode</code>, <code>slr-lit-sections</code>, <code>slr-lit-more</code>, <code>slr-lit-style</code>, <code>slr-language</code>, <code>slr-style</code>, <code>slr-navhide</code>, <code>slr-open-sections</code>, <code>slr-history-view</code>, <code>slr-db-view</code>, <code>slr-db-sort</code>, <code>slr-db-logos</code>, <code>slr-search-query-height</code>, <code>slr-search-drawer2-&hellip;</code>, <code>slr-tag-breakdown-visible</code>, <code>slr-viz-palette</code>, <code>slr-bars-row-height</code>, <code>slr-prisma-chart-height</code>, <code>slr-world-chart-height</code>, <code>slr-export-opt</code>, <code>slr-card-opt</code>) &mdash; sidebar and toolbar state, visual theme, hidden menu items, project sort order, pinned projects, open branches of the library tree, detail view, PDF reader zoom, last chart with its size and palette, export choices, citation style, interface language. Optional convenience only.</span></li>
+            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.history}</span><span><strong>Where you left off</strong> (<code>slr-last-active-folder</code>, <code>slr-last-active-view</code>, <code>slr-project-last-opened</code>, <code>slr-project-icons</code>, <code>slr-db-used</code>, <code>slr-query-builder</code>, <code>slr-aufbewahrung-tage</code>) &mdash; the last project and view, when each project was opened, its icon, databases used recently, how long the trash is kept, and the draft in the Query Creator, which contains your search terms. Optional.</span></li>
+            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.speaker}</span><span><strong>Read-aloud choices</strong> (<code>slr-tts</code>) &mdash; voice engine, voice and speed. Optional.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.check}</span><span><strong>Guide state</strong> (<code>slr-guided-mode</code>, <code>slr-guided-muted</code>) &mdash; whether the guided cards are on, and which views you silenced. Optional.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.folder}</span><span><strong>Active workspace backend</strong> (<code>slr-backend</code>) &mdash; whether Local Folder or Cloud Sync is currently selected. Needed so the app knows which one to reconnect to on your next visit.</span></li>
-            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.refresh}</span><span><strong>Automation preferences</strong> (<code>slr-auto-fetch-enabled</code>, <code>slr-auto-tag-enabled</code>, <code>slr-auto-run-scope</code>, <code>slr-auto-tag-categories</code>, <code>slr-fetch-mode</code>) &mdash; your chosen auto-enrichment/auto-tagging settings. Optional.</span></li>
-            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.settings}</span><span><strong>API credentials you enter</strong> (<code>slr-apikey</code>, <code>slr-insttoken</code>, <code>slr-openalex-key</code>, <code>slr-openalex-email</code>) &mdash; only stored if you type them into Settings, so you don't have to retype them. Optional &mdash; the app works without them, just with lower rate limits on Scopus/OpenAlex. In Local Folder mode, the same values are also written into that folder's own <code>slr_config.json</code> on your device (nowhere else), so the desktop app version can share them.</span></li>
+            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.refresh}</span><span><strong>Automation preferences</strong> (<code>slr-auto-fetch-enabled</code>, <code>slr-auto-tag-enabled</code>, <code>slr-auto-run-scope</code>, <code>slr-auto-tag-categories</code>, <code>slr-autotag-scheme</code>, <code>slr-fetch-mode</code>) &mdash; your chosen auto-enrichment/auto-tagging settings. Optional.</span></li>
+            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.settings}</span><span><strong>API credentials you enter</strong> (<code>slr-apikey</code>, <code>slr-insttoken</code>, <code>slr-openalex-key</code>, <code>slr-openalex-email</code>) &mdash; only stored if you type them into Settings, so you don't have to retype them. Optional &mdash; the app works without them, just with lower rate limits on Scopus/OpenAlex. In Local Folder mode, the same values are also written into that folder's own <code>slr_config.json</code> on your device (nowhere else), so they are there again when you open the folder in another browser.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.supabaseLogo}</span><span><strong>Cloud Sync connection override</strong> (<code>slr-supabase-url</code>, <code>slr-supabase-anon-key</code>) &mdash; only present if you've pointed Cloud Sync at a different Supabase project than the one built into the app (e.g. self-hosting). Not used otherwise.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.check}</span><span><strong>Cloud Sync sign-in session</strong> (Cloud Sync mode only) &mdash; Supabase's own client library stores your access/refresh tokens in <code>localStorage</code> under a key it manages itself (prefixed <code>sb-</code>) so you stay signed in between visits. The access token expires automatically (about an hour) and refreshes quietly while you use the app; after a long absence you'll simply be asked to sign in again.</span></li>
           </ul>
@@ -8122,7 +8178,7 @@ window.SLRViews = (() => {
         <div class="settings-section">
           <h3>Stored in this browser (<code>IndexedDB</code>, <code>Cache Storage</code>)</h3>
           <ul class="about-feature-list">
-            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.refresh}</span><span><strong>Offline copy of the app</strong> (Cache Storage, <code>slr-shell-v1</code>) &mdash; the app's own program files, kept by a service worker so the app also starts without a connection. Online, the current files are always fetched first. Contains no project data.</span></li>
+            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.refresh}</span><span><strong>Offline copy of the app</strong> (Cache Storage, <code>slr-shell-v3</code>) &mdash; the app's own program files, kept by a service worker so the app also starts without a connection. Online, the current files are always fetched first. Contains no project data.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.speaker}</span><span><strong>Voice engine files</strong> (Cache Storage, <code>slr-voice-engine-v1</code>) &mdash; only once natural voices have been used: the engine's WebAssembly and speech-sound data, so the voices work offline. Contains nothing about you or your projects. Clearing site data removes both caches.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.folderOpen}</span><span><strong>Local folder connection</strong> (Local Folder mode only; database <code>slr-harvester-web</code>, store <code>handles</code>) &mdash; the browser's own reference/permission handle to the folder you picked, so the app can reconnect without re-prompting the picker every visit. This holds a permission token, not file contents &mdash; your actual project files (search results, tags, etc.) live only inside the folder you chose on your own device, read and written live through the File System Access API. Nothing about them is copied into browser storage.</span></li>
           </ul>
@@ -8138,9 +8194,9 @@ window.SLRViews = (() => {
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.databases}</span><span><strong>Scopus</strong> (api.elsevier.com) &mdash; your search query, and your API key / institutional token as request headers if you've configured one.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.databases}</span><span><strong>PubMed</strong> (eutils.ncbi.nlm.nih.gov) &mdash; your search query. No key required or sent.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.databases}</span><span><strong>OpenAlex</strong> (api.openalex.org) &mdash; your search query, and your OpenAlex key/contact email as a parameter, only if you've set them in Settings.</span></li>
-            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.refresh}</span><span><strong>Crossref</strong> (api.crossref.org) &mdash; your search query when you search Crossref, and DOI-based lookups when you use Fetch Abstracts/Authors/Types/Affiliations (also run automatically after a search if auto-fetch is on). A fixed placeholder contact address is sent as Crossref's polite-pool parameter, never your own email.</span></li>
+            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.refresh}</span><span><strong>Crossref</strong> (api.crossref.org) &mdash; your search query when you search Crossref, and DOI-based lookups when you use Fetch Abstracts/Authors/Types/Affiliations or the Crossref check in the reference library (the fetch functions also run automatically after a search if auto-fetch is on). A fixed placeholder contact address is sent as Crossref's polite-pool parameter, never your own email.</span></li>
             <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.databases}</span><span><strong>DOAJ</strong> (doaj.org) &mdash; your search query when you search DOAJ. No key required or sent.</span></li>
-            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.databases}</span><span><strong>Database logos</strong> (Google&rsquo;s favicon service, <code>t0.gstatic.com</code>) and the <strong>country flags</strong> in the chart legends (<code>flagcdn.com</code>) &mdash; the Databases and Search views load each logo from there when they are shown, and keep none. The service sees your IP address and which database sites are listed; nothing about your searches or projects.</span></li>
+            <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.databases}</span><span><strong>Database logos</strong> (Google&rsquo;s favicon service, <code>t0.gstatic.com</code>) &mdash; only if you switch on <strong>Logos</strong> in the Databases view. The Databases and Search views then load each logo from there and keep none. The service sees your IP address and which database sites are listed; nothing about your searches or projects.</span></li>
           </ul>
         </div>
 
@@ -8195,7 +8251,7 @@ window.SLRViews = (() => {
                 .map(v => `<li><span><strong>${esc(v.label.split(' — ')[0])}</strong> (${esc(v.id)}${v.speaker != null ? ', speaker ' + esc(String(v.speaker)) : ''}) &mdash; ${esc(v.licence)}, ${esc(v.dataset)}</span></li>`)
                 .join('')}
             </ul>
-            <p class="privacy-lead">Engine code: piper-tts-web (MIT), ONNX Runtime Web (MIT, Microsoft), piper-wasm (MIT).</p>
+            <p class="privacy-lead">Engine code: piper-tts-web (MIT), ONNX Runtime Web (MIT, Microsoft), piper-wasm (MIT; includes eSpeak NG, GPL-3.0-or-later).</p>
           </details>
         </div>
 
@@ -8432,7 +8488,9 @@ window.SLRViews = (() => {
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.corpus}</span><span><strong>Results in three lists</strong> &mdash; Initial &rarr; Selected &rarr; Corpus as tabs of one menu item, with per-article comments, document-type icons and one compact search and filter bar; move, tag or annotate many articles at once, with undo</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.tag}</span><span><strong>Tagging</strong> &mdash; keyword auto-tagging, editable rules, aliases, and ${COLOR_SCHEMES.length} colour palettes</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.search}</span><span><strong>Advanced list search</strong> &mdash; semicolon-separated terms for AND logic across title, abstract and journal</span></li>
-        <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.chart}</span><span><strong>Visualisations</strong> &mdash; year and tag distribution, selection funnel (PRISMA), world map with country flags, most-cited authors; export as SVG, PNG or to the clipboard, with a choice of background and text size</span></li>
+        <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.chart}</span><span><strong>Visualisations</strong> &mdash; 26 charts in six groups, among them years, tags, the PRISMA flow, a world map and globe, citations, terms and cross tables; export as SVG, PNG, CSV or to the clipboard</span></li>
+        <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.articles}</span><span><strong>Reference library</strong> &mdash; Local Folder mode: bibliographic details, collections, notes, attachments and a reader for PDFs with highlights; import and export as BibTeX, RIS, CSL-JSON and CSV, reference lists in APA, Chicago, Harvard and MLA, duplicate check</span></li>
+        <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.settings}</span><span><strong>Three languages</strong> &mdash; English, German and Spanish; your data and the privacy page stay as they are</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.network}</span><span><strong>Citation network</strong> &mdash; the whole selection as a network by year and citations, or the neighbours of one article; built from reference lists fetched on demand</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.speaker}</span><span><strong>Read aloud</strong> &mdash; abstracts spoken in English or German, either with the voices already on your device or with neural voices that run entirely in the browser</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.share}</span><span><strong>Sharing</strong> &mdash; send a single article on as citation plus DOI link, through the device's own share sheet or by copy, email, messenger or file</span></li>
@@ -8547,8 +8605,8 @@ window.SLRViews = (() => {
         </div>
 
         <div class="about-colophon">
-          <p>SLR Harvester Web &mdash; 2026</p>
-          <p>&copy; 2026 Gregor Hobersdorfer &mdash; All rights reserved. Non-commercial use permitted with attribution.</p>
+          <p data-notr>SLR Harvester Web ${VERSION} &middot; 2026</p>
+          <p>&copy; 2026 Gregor Hobersdorfer &mdash; open source under the MIT licence.</p>
         </div>
       </div>`;
 
@@ -8839,6 +8897,7 @@ window.SLRViews = (() => {
     // exactly as before with zero risk of the two colliding.
     const autotagMount = container.querySelector('#autotag-rules-mount');
     if (autotagMount) renderAutoTagRules(autotagMount, autoTagRules || [], !!isAutoTagCustomized, folderName);
+    if (autotagMount && folderName && window.SLRAutoTagPlus) window.SLRAutoTagPlus.einhaengen(autotagMount);   // scheme and precision above the rule list
 
     wireCollapseSections(container);
   }
@@ -10380,6 +10439,9 @@ window.SLRViews = (() => {
   }
 
   return {
+    speakAbstract,     // for the detail pane, js/lit-pane.js
+    // Building blocks for js/charts.js
+    exportViz, normalizeDocTypeKey, formatDocTypeLabel, getAffiliationCountries, tagColor, getArticleYear, hueColor,
     // Die Feldcode-Tafeln, damit app.js beim Merken neuer Begriffe erkennen
     // kann, was ein Feldcode ist und was ein Suchbegriff.
     FIELD_CODES_BY_DB,
@@ -10396,6 +10458,7 @@ window.SLRViews = (() => {
     fuehrungEntfernen,
     renderWelcome,
     renderProjects,
+    litKarteHTML: a => articleItemHTML(a, SLRApp.state.projectData, buildCitationNetworkIndex(SLRApp.state.articles)),   // one card, redrawn after an edit
     renderArticles,
     renderHistory,
     parseImportFile,

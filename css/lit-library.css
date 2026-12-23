@@ -1,0 +1,147 @@
+/* SLR Harvester Web — Reference library and its dialogs (js/lit-library.js, js/lit-dialogs.js). */
+
+/* ── 1. Scrollen in der Karte ───────────────────────────────────────────────────────────────────
+   Abstract, Notiz und Bibliotheksnotizen haben eine Höchsthöhe und scrollen für sich. overscroll-behavior bleibt auf auto: Am Anfang und Ende läuft die Liste weiter
+   (dazu reicht lit-library.js das Mausrad sofort weiter). „Alles zeigen“ hebt die Höchsthöhe auf; dann scrollt nur noch die Liste. */
+html:root .article-detail .article-abstract:not(.no-abstract),
+html:root .article-detail .article-comment,
+html:root .article-detail [data-lit-box] { max-height: min(42vh, 20rem); overflow-y: auto; overscroll-behavior-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding-inline-end: 6px; }
+html:root .article-detail .lit-offen { max-height: none !important; overflow: visible !important; }
+html:root .article-detail .lit-scrollt { border-radius: 6px; }
+html:root .article-detail .lit-scrollt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html:root .article-detail .lit-mehr-unten:not(.lit-mehr-oben) { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+html:root .article-detail .lit-mehr-oben:not(.lit-mehr-unten) { -webkit-mask-image: linear-gradient(transparent, #000 30px); mask-image: linear-gradient(transparent, #000 30px); }
+html:root .article-detail .lit-mehr-oben.lit-mehr-unten { -webkit-mask-image: linear-gradient(transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+html:root .lit-expand { display: inline-block; margin: 4px 0 0; padding: 4px 10px; min-height: 28px; font: inherit; font-size: 12px; color: var(--accent); background: transparent; border: 1px solid var(--border-subtle, var(--border)); border-radius: min(var(--radius-md, 8px), 14px); cursor: pointer; }
+html:root .lit-expand:hover { border-color: var(--accent); }
+@media (max-width: 720px) { html:root .article-detail .article-abstract:not(.no-abstract), html:root .article-detail .article-comment, html:root .article-detail [data-lit-box] { max-height: min(36vh, 15rem); } }
+
+/* ── 2. Bausteine der Karte ─────────────────────────────────────────────────────────────────── */
+html:root .badge-lit { color: var(--accent); border-color: var(--accent); position: relative; }
+html:root .badge-toggle .lit-n { margin-inline-start: 3px; font-size: 11px; font-weight: 700; line-height: 1; }
+html:root .lit-block { margin-top: 10px; }
+html:root .lit-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+html:root .lit-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 26px; padding: 2px 10px; font: inherit; font-size: 12px; line-height: 1.3; color: var(--text); background: var(--surface-2, var(--surface)); border: 1px solid var(--border-subtle, var(--border)); border-radius: min(var(--radius-md, 8px), 14px); cursor: pointer; }
+html:root .lit-chip svg { width: 13px; height: 13px; flex: 0 0 auto; }
+html:root .lit-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root .lit-chip:hover, html:root .lit-chip:focus-visible { border-color: var(--accent); }
+html:root .lit-chip-plain { cursor: default; }
+html:root .lit-chip-aktiv { border-color: var(--accent); color: var(--accent); }
+html:root .lit-chip-gross { cursor: default; padding-inline-end: 4px; }
+html:root .lit-chip-gross button { display: inline-flex; padding: 2px; background: none; border: 0; color: inherit; cursor: pointer; border-radius: 50%; }
+html:root .lit-chip-gross button svg { width: 14px; height: 14px; }
+html:root .lit-punkt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+html:root .lit-leer { margin: 4px 0; font-size: 12.5px; color: var(--text-muted); }
+html:root .lit-note { padding: 6px 0; border-top: 1px solid var(--border-subtle, var(--border)); font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+html:root .lit-note:first-child { border-top: 0; }
+html:root .lit-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+html:root .lit-note-t { font-size: 11px; opacity: .7; }
+html:root .lit-manage { cursor: pointer; }
+html:root .article-item.lit-drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+
+/* Filterzeile über der Liste */
+html:root .lit-filterzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 2px; }
+html:root .lit-fz-l { font-size: 12px; color: var(--text-muted); }
+html:root .lit-fz-alle { font: inherit; font-size: 12px; background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; min-height: 26px; }
+html:root .lit-pop-sep { height: 1px; margin: 4px 6px; background: var(--border-subtle, var(--border)); }
+html:root .lit-pop { max-width: min(92vw, 360px); }
+html:root .lit-pop .toolbar-popup-item { white-space: normal; text-align: start; justify-content: space-between; gap: 10px; }
+html:root .lit-pop .toolbar-popup-item[disabled] { opacity: .45; cursor: default; }
+html:root .lit-pop-an { color: var(--accent); }
+
+/* ── 3. Dialoge ─────────────────────────────────────────────────────────────────────────────── */
+html:root .lit-overlay { z-index: 1300; }
+html:root body:has(.lit-overlay) .slr-guide { display: none; }      /* die Einführungskarte (z-index 9998) verdeckt sonst den Dialog */
+html:root .lit-modal { width: min(900px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; box-sizing: border-box; }
+html:root .lit-modal.lit-klein { width: min(520px, calc(100vw - 24px)); }
+html:root .lit-modal.lit-ansicht { width: min(1180px, calc(100vw - 16px)); max-width: calc(100vw - 16px); height: calc(100dvh - 16px); max-height: none; }
+html:root .lit-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+html:root .lit-kopf h3 { margin: 0; font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html:root .lit-x { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; color: var(--text); background: transparent; border: 1px solid var(--border-subtle, var(--border)); border-radius: min(var(--radius-md, 8px), 12px); cursor: pointer; }
+html:root .lit-x svg { width: 18px; height: 18px; }
+html:root .lit-body { overflow: auto; flex: 1 1 auto; min-height: 0; -webkit-overflow-scrolling: touch; }
+html:root .lit-ansicht-koerper { display: flex; flex-direction: column; padding: 0; }
+html:root .lit-ansicht-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }
+html:root .lit-pdf { flex: 1; width: 100%; min-height: 60vh; border: 0; background: #fff; }
+html:root .lit-bild { flex: 1; overflow: auto; text-align: center; padding: 8px; } html:root .lit-bild img { max-width: 100%; height: auto; }
+html:root .lit-text { flex: 1; margin: 0; padding: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+html:root .lit-meta { font-size: 12px; color: var(--text-muted); }
+html:root .lit-laden { padding: 24px; text-align: center; color: var(--text-muted); }
+
+html:root .lit-tabs { display: flex; gap: 4px; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-subtle, var(--border)); position: sticky; top: 0; z-index: 2; background: var(--surface); }
+html:root .lit-tabs::-webkit-scrollbar { display: none; }
+html:root .lit-tab { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; font: inherit; font-size: 13.5px; color: var(--text-muted); background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+html:root .lit-tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+html:root .lit-tab-n { display: inline-block; min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; text-align: center; color: var(--text-muted); background: var(--surface-2, var(--bg)); border-radius: 9px; }
+html:root .lit-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 14px; align-items: start; }
+html:root .lit-form-eins { grid-template-columns: 1fr; }
+html:root .lit-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12.5px; }
+html:root .lit-f > span { color: var(--text-muted); } html:root .lit-f em { color: var(--accent); font-style: normal; }
+html:root .lit-f-breit { grid-column: 1 / -1; } html:root .lit-f-schmal { max-width: 110px; }
+html:root .lit-modal .lit-f input, html:root .lit-modal .lit-f textarea, html:root .lit-modal .lit-f select { width: 100%; max-width: none; box-sizing: border-box; }
+html:root .lit-f textarea { resize: vertical; min-height: 54px; }
+html:root .lit-geaendert > span { color: var(--accent); }
+html:root .lit-hinweis { margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+html:root .lit-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; }
+html:root .lit-knoepfe .btn-primary, html:root .lit-knoepfe .btn-secondary, html:root .lit-datei-a button, html:root .lit-ann-kopf button, html:root .lit-notiz-fuss button, html:root .lit-sam button { min-height: 36px; }
+html:root .lit-status { font-size: 12px; color: var(--text-muted); }
+html:root .lit-gefahr { color: var(--danger, #e5484d); }
+html:root .lit-abschnitt { margin: 0 0 16px; padding: 0 0 4px; }
+html:root .lit-abschnitt h4 { margin: 0 0 8px; font-size: 13.5px; } html:root .lit-abschnitt h4 small { font-weight: 400; color: var(--text-muted); }
+html:root .lit-liste, html:root .lit-dateien, html:root .lit-vorschau, html:root .lit-pdfs, html:root .lit-fehler { list-style: none; margin: 0 0 8px; padding: 0; }
+html:root .lit-fehler { color: var(--danger, #e5484d); font-size: 12.5px; }
+html:root .lit-check { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 13px; cursor: pointer; }
+html:root .lit-check input { width: 18px; height: 18px; flex: 0 0 auto; }
+html:root .lit-checks { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+html:root .lit-fs { margin: 0 0 8px; padding: 0; border: 0; } html:root .lit-fs legend { padding: 0; margin-bottom: 4px; font-size: 12.5px; color: var(--text-muted); }
+html:root .lit-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+html:root .lit-inline input { flex: 1 1 200px; min-width: 0; }
+
+html:root .lit-drop-zone { margin: 0 0 12px; padding: 16px; text-align: center; border: 2px dashed var(--border); border-radius: min(var(--radius-md, 8px), 14px); }
+html:root .lit-drop-zone.lit-drop { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+html:root .lit-drop-zone p { margin: 0 0 8px; }
+html:root .lit-drop-gross { padding: 36px 16px; }
+html:root .lit-datei { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--border-subtle, var(--border)); }
+html:root .lit-datei:first-child { border-top: 0; }
+html:root .lit-datei-i svg { width: 20px; height: 20px; } html:root .lit-datei-i { color: var(--accent); }
+html:root .lit-datei-n { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; } html:root .lit-datei-n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } html:root .lit-datei-n small { color: var(--text-muted); }
+html:root .lit-datei-a { display: flex; flex-wrap: wrap; gap: 6px; }
+html:root .lit-notiz { padding: 8px 0; border-top: 1px solid var(--border-subtle, var(--border)); } html:root .lit-notiz:first-child { border-top: 0; }
+html:root .lit-notiz-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.55; max-height: min(34vh, 14rem); overflow-y: auto; }
+html:root .lit-notiz-fuss, html:root .lit-ann-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+html:root .lit-notiz-fuss small, html:root .lit-ann-ort { color: var(--text-muted); font-size: 12px; }
+html:root .lit-ann { margin: 0 0 8px; padding: 8px 10px; background: color-mix(in srgb, var(--ann, var(--accent)) 14%, var(--surface-2, transparent)); border-radius: min(var(--radius-md, 8px), 10px); }
+html:root .lit-ann-zitat { margin: 6px 0 2px; padding: 0; font-style: italic; font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; } html:root .lit-ann-text { font-size: 13.5px; overflow-wrap: anywhere; white-space: pre-wrap; }
+html:root .lit-ann-form { display: grid; gap: 8px; margin: 0 0 10px; } html:root .lit-ann-zeile { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+html:root .lit-ann-zeile .lit-f:first-child { flex: 1 1 180px; }
+html:root .lit-farben { display: flex; gap: 8px; padding-bottom: 6px; }
+html:root .lit-farbe { position: relative; display: inline-flex; cursor: pointer; } html:root .lit-farbe input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+html:root .lit-farbe span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; box-shadow: 0 0 0 1px var(--border); } html:root .lit-farbe input:checked + span { border-color: var(--text); } html:root .lit-farbe input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+html:root .lit-ann-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+html:root .lit-zitat-text { padding: 8px 12px; margin: 0 0 6px; background: var(--surface-2, transparent); border: 1px solid var(--border-subtle, var(--border)); border-radius: min(var(--radius-md, 8px), 10px); overflow-wrap: anywhere; line-height: 1.6; padding-inline-start: 2.2em; text-indent: -1.4em; }
+html:root .lit-zitat-text a { color: var(--accent); }
+html:root .lit-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; width: 100%; box-sizing: border-box; }
+html:root .lit-sam { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border-subtle, var(--border)); } html:root .lit-sam:first-child { border-top: 0; }
+html:root .lit-sam-n { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; } html:root .lit-sam-n small { color: var(--text-muted); }
+html:root .lit-import-kopf { margin: 0 0 10px; overflow-wrap: anywhere; }
+html:root .lit-vorschau li { display: flex; flex-direction: column; padding: 5px 0; border-top: 1px solid var(--border-subtle, var(--border)); font-size: 13px; } html:root .lit-vorschau li:first-child { border-top: 0; } html:root .lit-vorschau small { color: var(--text-muted); } html:root .lit-dopp { opacity: .65; } html:root .lit-mehr { color: var(--text-muted); }
+html:root .lit-optionen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; margin-top: 8px; }
+html:root .lit-pdfs li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; border-top: 1px solid var(--border-subtle, var(--border)); } html:root .lit-pdfs li:first-child { border-top: 0; }
+html:root .lit-pdf-n { flex: 1 1 220px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } html:root .lit-pdfs select { flex: 1 1 240px; min-width: 0; max-width: 100%; }
+html:root .lit-dgruppe { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: min(var(--radius-md, 8px), 12px); }
+html:root .lit-dgruppe-k { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 6px; font-size: 12.5px; }
+html:root .lit-dz { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; cursor: pointer; } html:root .lit-dz input { margin-top: 3px; width: 18px; height: 18px; flex: 0 0 auto; }
+html:root .lit-dz-t { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; } html:root .lit-dz-t small { color: var(--text-muted); font-size: 12px; } html:root .lit-dz-f { opacity: .85; }
+
+/* ── 4. Smartphone: Dialoge als Vollbild, große Tippflächen ────────────────────────────────── */
+@media (max-width: 720px) {
+  html:root .lit-modal, html:root .lit-modal.lit-ansicht, html:root .lit-modal.lit-klein { width: 100vw; max-width: 100vw !important; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
+  html:root .lit-overlay { padding: 0; align-items: stretch; }
+  html:root .lit-form { grid-template-columns: 1fr; }
+  html:root .lit-datei-a { width: 100%; } html:root .lit-datei-a button { flex: 1 1 auto; }
+  html:root .lit-knoepfe .btn-primary, html:root .lit-knoepfe .btn-secondary { flex: 1 1 auto; }
+  html:root .lit-pdf { min-height: 70vh; }
+  html:root .lit-f input, html:root .lit-f textarea, html:root .lit-f select, html:root .lit-inline input { font-size: 16px; }   /* verhindert das Heranzoomen beim Tippen auf dem iPhone */
+}
+@media (pointer: coarse) { html:root .lit-chip { min-height: 32px; } html:root .lit-expand { min-height: 36px; } html:root .lit-check { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { html:root .article-detail [data-lit-box] { scroll-behavior: auto; } }
