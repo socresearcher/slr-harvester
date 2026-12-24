@@ -479,6 +479,23 @@ window.SLRDataLocal = (() => {
   }
 
   /**
+   * Delete a project for good: its folder first, then its entry in the list.
+   * In that order a failure leaves the project visible instead of an unlisted
+   * folder. The File System Access API knows no recycle bin.
+   */
+  async function deleteProject(folderName) {
+    if (!folderName || /[\\/]/.test(folderName) || folderName === '.' || folderName === '..') throw new Error('Invalid project folder');
+    const hasWrite = await ensureWriteAccess();
+    if (!hasWrite) throw new Error('Write access required.');
+    const list = await readJSON(_rootHandle, 'projects.json');
+    if (!list || !Array.isArray(list.projects) || !list.projects.some(p => p.workspace_folder === folderName)) throw new Error('Project not found in projects.json');
+    const projectsDir = await getSubdir(_rootHandle, 'projects');
+    if (projectsDir && await getSubdir(projectsDir, folderName)) await projectsDir.removeEntry(folderName, { recursive: true });
+    list.projects = list.projects.filter(p => p.workspace_folder !== folderName);
+    await writeJSON(_rootHandle, 'projects.json', list);
+  }
+
+  /**
    * Patch abstracts back into search_log.json.
    * @param {string} folderName - project workspace folder
    * @param {Object} abstractMap - { [eid]: abstractText }
@@ -663,6 +680,7 @@ window.SLRDataLocal = (() => {
     saveTagAliases,
     saveTagsConfig,
     createProject,
+    deleteProject,
     ensureWriteAccess,
     DEFAULT_TAGS_CONFIG,
   };

@@ -51,6 +51,7 @@ window.SLRDataCloud = (() => {
     localStorage.setItem(KEY_KEY, (key || '').trim());
     _client = null;
     _user = null;
+    _schemaVersion = null;   // another database may be older: ask again before writing
   }
 
   function getCredentials() {
@@ -491,6 +492,15 @@ window.SLRDataCloud = (() => {
   }
 
   /** Gegenstueck zu rewriteSearchLog im lokalen Ordner. */
+  /** Delete a project row for good (policy projects_delete_own). */
+  async function deleteProject(folderName) {
+    const client = requireAuth();
+    const { data, error } = await client.from('projects').delete()
+      .eq('user_id', _user.id).eq('workspace_folder', folderName).select('workspace_folder');
+    if (error) throw error;
+    if (!data || !data.length) throw new Error('Project not found.');
+  }
+
   async function rewriteSearchLog(folderName, runs) {
     const client = requireAuth();
     await writeSearchLog(client, folderName, runs);
@@ -750,6 +760,7 @@ window.SLRDataCloud = (() => {
     saveTagAliases,
     saveTagsConfig,
     createProject,
+    deleteProject,
   };
 
 })();

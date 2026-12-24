@@ -109,8 +109,11 @@
 
     // ── Maße ────────────────────────────────────────────────────────────────────────────────────────
     function verfuegbar() { const cs = getComputedStyle(buehne); const px = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), py = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom); return { w: Math.max(80, buehne.clientWidth - px), h: Math.max(80, buehne.clientHeight - py) }; }
+    // Measuring forces a layout. Loops over all pages measure once, otherwise a long PDF takes half a minute to open
+    let platz = null;
+    function einmalMessen(f) { platz = verfuegbar(); try { f(); } finally { platz = null; } }
     const vpVon = i => R.vp[i] || R.vp[1];
-    function fitSkala(i) { const v = vpVon(i), a = verfuegbar(); const sw = a.w / v.width; return R.modus === 'seite' ? Math.min(sw, a.h / v.height) : sw; }
+    function fitSkala(i) { const v = vpVon(i), a = platz || verfuegbar(); const sw = a.w / v.width; return R.modus === 'seite' ? Math.min(sw, a.h / v.height) : sw; }
     const cssSkala = i => fitSkala(i) * R.zoom;
     function groesse(i) { const w = R.w[i]; if (!w) return; const v = vpVon(i), s = cssSkala(i); w.el.style.width = (v.width * s).toFixed(2) + 'px'; w.el.style.height = (v.height * s).toFixed(2) + 'px'; }
     async function vorladenMasse() { for (let i = 2; i <= R.n && !R.beendet; i++) { try { const p = await R.doc.getPage(i); R.vp[i] = p.getViewport({ scale: 1 }); const w = R.w[i]; if (w) { const vorher = w.el.offsetHeight; groesse(i); if (R.modus !== 'seite' && w.el.offsetTop + vorher < buehne.scrollTop) buehne.scrollTop += w.el.offsetHeight - vorher; } } catch (_) { /* ignore */ } } }
@@ -118,10 +121,10 @@
     // ── Aufbau ──────────────────────────────────────────────────────────────────────────────────────
     function aufbauen() {
       seiten.innerHTML = ''; R.w = [];
-      for (let i = 1; i <= R.n; i++) {
+      einmalMessen(() => { for (let i = 1; i <= R.n; i++) {
         const el = document.createElement('div'); el.className = 'lr-s'; el.dataset.s = i; el.innerHTML = '<div class="lr-hl"></div><div class="textLayer"></div>';
         seiten.appendChild(el); R.w[i] = { el, cv: null, hl: el.firstChild, tl: el.lastChild, gezeichnet: null, aufgabe: null, nr: 0 }; groesse(i);
-      }
+      } });
       buehne.classList.toggle('lr-modus-seite', R.modus === 'seite'); seiten.classList.toggle('lr-modus-seite', R.modus === 'seite');
       try { io && io.disconnect(); } catch (_) { /* ignore */ }
       if (R.modus !== 'seite' && 'IntersectionObserver' in window) {
@@ -159,7 +162,7 @@
       } catch (_) { /* ohne Textebene lesbar */ }
     }
     function freigeben(i) { const w = R.w[i]; if (!w || !w.cv) return; const a = Math.abs(i - R.seite); if (a < 4) return; w.nr++; if (w.aufgabe) { try { w.aufgabe.cancel(); } catch (_) { /* ignore */ } } w.cv.width = 1; w.cv.height = 1; w.cv.remove(); w.cv = null; w.gezeichnet = null; w.tl.replaceChildren(); w.el.classList.remove('lr-bereit'); }
-    function alleNeu() { for (let i = 1; i <= R.n; i++) { groesse(i); const w = R.w[i]; w.gezeichnet = null; } sichtbare().forEach(zeichneSeite); modusAnzeige(); }
+    function alleNeu() { einmalMessen(() => { for (let i = 1; i <= R.n; i++) { groesse(i); R.w[i].gezeichnet = null; } }); sichtbare().forEach(zeichneSeite); modusAnzeige(); }
     function sichtbare() { if (R.modus === 'seite') return [R.seite, R.seite + 1, R.seite - 1].filter(i => i >= 1 && i <= R.n); const r = buehne.getBoundingClientRect(), o = []; for (let i = 1; i <= R.n; i++) { const b = R.w[i].el.getBoundingClientRect(); if (b.bottom > r.top - r.height * 1.2 && b.top < r.bottom + r.height * 1.2) o.push(i); } return o; }
 
     // ── Navigation ──────────────────────────────────────────────────────────────────────────────────

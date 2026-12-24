@@ -5,6 +5,34 @@ number, a correction the patch number, a change that makes existing project
 folders unreadable the major number. A number is given once per publication,
 and the commit carries the tag `v<number>`.
 
+## 2.2.0 — 24 December 2026
+
+### Added
+
+- **Projects as files**: export a project with its queries, filters, records, tags and
+  screening decisions as one JSON file and import it elsewhere, as a new project or into
+  an existing one. The import checks the file, shows what is new and stores nothing twice.
+  Notes are only included on request. Format: `docs/PROJECT-FORMAT.md`.
+- **Delete a project**, with the option to export it first.
+- **Project colours**, next to the project icons.
+- **List search**: ` OR ` for alternatives and a leading `-` to exclude, next to `;` for AND.
+- Each new search also records what was typed, the search scope, the years and the total
+  number of matches. The years were so far missing from the log for OpenAlex, Crossref and DOAJ.
+
+### Changed
+
+- **Fetch** works on the records the list shows, and the menu says how many these are.
+
+### Fixed
+
+- **Send to Zotero**: patents, films, talks, interviews, maps, laws, court cases, encyclopedia
+  entries and other types were sent with field names Zotero refuses.
+- **PDF reader**: a document with 1,200 pages took half a minute to open and longer to zoom.
+- **BibTeX import** reads LaTeX spellings (`{\"o}`, `{\textendash}`) and years before 1900;
+  RIS dates lose their padding slashes.
+- **Cloud Sync**: after switching to another database the app asks again which storage format it knows.
+- Larger buttons on the introduction cards, which no longer lie over the PDF reader.
+
 ## 2.1.0 — 24 December 2026
 
 ### Added

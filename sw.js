@@ -60,6 +60,8 @@ const SHELL = [
   'js/app.js',
   'js/selection.js',
   'js/figure-export.js',
+  'js/project-format.js',
+  'js/project-transfer.js',
   'js/card-image.js',
   'js/globe-data.js',
   'js/globe-controls.js',

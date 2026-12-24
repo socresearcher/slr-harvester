@@ -27,7 +27,7 @@
     collection: ['book', 'EDBOOK', 'book', 'book', 'book', 'book', 'buch'],
     proceedings: ['book', 'BOOK', 'proceedings', 'book', 'book', 'conference', 'buch'],
     chapter: ['', 'CHAP', 'incollection', 'chapter', 'bookSection', 'chapter', 'buch'],
-    'entry-encyclopedia': ['chapter', 'ENCYC', 'incollection', 'entry-encyclopedia', 'encyclopediaEntry', 'chapter', 'buch'],
+    'entry-encyclopedia': ['chapter', 'ENCYC', 'incollection', 'entry-encyclopedia', 'encyclopediaArticle', 'chapter', 'buch'],
     'entry-dictionary': ['chapter', 'DICT', 'incollection', 'entry-dictionary', 'dictionaryEntry', 'chapter', 'buch'],
     'paper-conference': ['', 'CONF', 'inproceedings', 'paper-conference', 'conferencePaper', 'conference', 'konferenz'],
     speech: ['document', 'SLIDE', 'misc', 'speech', 'presentation', '', 'konferenz'],

@@ -12,6 +12,8 @@
  *     await load('ui-charts.js');  await __pruefeGrafiken();
  *     await load('ui-layout.js');  await checkAllViews();   // any language, any window size
  *     await load('ui-dialogs.js'); await checkDialogs();
+ *     await load('ui-transfer.js'); await checkTransfer();
+ *     await load('ui-cloud.js');    await checkCloud();      // Cloud Sync against a stand-in server
  *   Afterwards: await testWorkspace.remove();
  *
  * The two ui-* checks compare German texts: choose Deutsch in Settings first.
@@ -52,5 +54,6 @@ window.testWorkspace = async function () {
   await SLRApp.openProject('20261120_100000');
   return SLRApp.state.articles.length;
 };
+testWorkspace.data = DATEN;
 testWorkspace.remove = async () => { const opfs = await navigator.storage.getDirectory(); await opfs.removeEntry(NAME, { recursive: true }); };
 })();

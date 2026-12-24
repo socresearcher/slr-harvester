@@ -33,6 +33,8 @@ Your project data stays in the local folder you select. It leaves your device on
 7. Check **Visualisations**: 26 charts in six groups, among them years, tags, a world map and globe of affiliations, citations, terms, and a **PRISMA 2020** screening-flow diagram for your methods section.
 8. Export your **Selected** or **Corpus** list as `.bib`, `.ris`, or `.csv` from the export menu in those views, or export a chart as `.svg` or `.png`, with a transparent, white or dark background. The library adds CSL-JSON and reference lists in APA, Chicago, Harvard and MLA.
 
+9. Pass a project on or move it: **Export** on the project card saves everything in one JSON file, **Import** reads it again, as a new project or into an existing one. The format is described in [docs/PROJECT-FORMAT.md](docs/PROJECT-FORMAT.md).
+
 Full feature list, architecture, and browser compatibility: see [ABOUT.md](ABOUT.md).
 
 ## Notes
@@ -41,7 +43,7 @@ Full feature list, architecture, and browser compatibility: see [ABOUT.md](ABOUT
 - API keys and settings are stored per-folder (in `slr_config.json`, created automatically the first time you save one), and sent only to the service they belong to. With Cloud Sync they are stored with your account.
 - The reference library (details, collections, notes, attachments, PDF reader) needs the local folder mode. In Cloud Sync it is switched off.
 - The interface texts in German and Spanish were not checked by native-speaking reviewers; the Privacy page exists in English only.
-- There are no built-in AI functions: they would need a paid token for every user.
+- There are no built-in AI functions: they would need a paid token for every user. Your own agent or script can read and write [project files](docs/PROJECT-FORMAT.md) instead.
 
 ## Repository
 
@@ -49,6 +51,7 @@ Full feature list, architecture, and browser compatibility: see [ABOUT.md](ABOUT
 |---|---|
 | `index.html`, `css/`, `js/`, `sw.js` | the app: plain HTML, CSS and JavaScript, no build step |
 | `js/vendor/` | third-party code with versions and hashes |
+| `docs/PROJECT-FORMAT.md` | the file format for exporting and importing projects |
 | `tests/` | checks of the reference library, the charts and the layout, see below |
 | `supabase/schema.sql` | database schema of the optional Cloud Sync |
 | `serve.py`, `serve.bat` | optional local server on `http://localhost:8765` |
@@ -56,7 +59,7 @@ Full feature list, architecture, and browser compatibility: see [ABOUT.md](ABOUT
 
 ### Checks
 
-The app has no dependencies to install. `node tests/lit-core.test.mjs` checks import, export, citation styles and duplicate detection. The interface checks run in the browser against `serve.py`; the comments at the top of [`tests/workspace.js`](tests/workspace.js) describe how.
+The app has no dependencies to install. `node tests/lit-core.test.mjs` checks import, export, citation styles and duplicate detection, `node tests/project-format.test.mjs` the project file. The interface checks run in the browser against `serve.py`; the comments at the top of [`tests/workspace.js`](tests/workspace.js) describe how.
 
 The app was preceded by a desktop version in Python for Scopus. It was removed in December 2026 and remains in the commit history; project folders made with it still open in the web app.
 

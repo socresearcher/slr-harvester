@@ -20,6 +20,7 @@ SLR Harvester Web lets you search multiple academic databases, collect and annot
 - **Fetch** missing abstracts and full author lists via the Crossref API
 - **Manage tags** with inline renaming, one-click color schemes, and per-tag color editing
 - **Query History** — full log of all searches with timestamps and result counts
+- **Projects as files** — export a whole project as one JSON file and import it elsewhere, with a check for duplicates ([format](docs/PROJECT-FORMAT.md))
 - Open **any number of projects** stored in the same root folder
 
 In Local Folder mode all data stays on your device; network requests go only to the databases you search. The optional Cloud Sync stores projects in a Supabase account instead.

@@ -45,7 +45,7 @@ window.SLRData = (() => {
     'deleteSearchResult', 'setSearchResultStatus', 'patchSearchLogAbstracts', 'patchSearchLogDocTypes',
     'patchSearchLogAuthors', 'patchSearchLogAffiliations', 'patchSearchLogReferencedWorks', 'rewriteSearchLog', 'saveQueryTerms',
     'deleteQueryTerm', 'updateArticleAnnotation', 'bulkUpdateAnnotations',
-    'saveTagAliases', 'saveTagsConfig', 'createProject', 'ensureWriteAccess',
+    'saveTagAliases', 'saveTagsConfig', 'createProject', 'deleteProject', 'ensureWriteAccess',
   ];
 
   /**

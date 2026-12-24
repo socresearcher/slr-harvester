@@ -610,5 +610,16 @@ window.SLRQueryBuilder = (() => {
     drawGroups(S.groups[0].id);
   }
 
-  return { open, close, render, splitTerms, countHits, DBS };
+  /** The saved strategy of a project (concepts, years, databases), for export and import. */
+  function getDraft(f) {
+    const d = readStore()[f];
+    return d && Array.isArray(d.groups) && d.groups.some(g => g && Array.isArray(g.terms) && g.terms.length) ? d : null;
+  }
+  function setDraft(f, d) {
+    const all = readStore();
+    if (d) all[f] = d; else delete all[f];
+    try { localStorage.setItem(STORE, JSON.stringify(all)); } catch (_) { /* storage full: the project itself is not affected */ }
+  }
+
+  return { open, close, render, splitTerms, countHits, getDraft, setDraft, DBS };
 })();

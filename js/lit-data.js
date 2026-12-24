@@ -159,8 +159,17 @@
     thesis: { publisher: 'university', place: 'place', language: 'language' }, report: { publisher: 'institution', place: 'place', pages: 'pages', language: 'language' }, preprint: { publisher: 'repository', language: 'language' }, dataset: { publisher: 'repository', language: 'language' }
   };
   // Container-Feld je Zotero-Typ (wohin „Zeitschrift / Buch“ gehört)
-  const ZOT_CONT = { journalArticle: 'publicationTitle', magazineArticle: 'publicationTitle', newspaperArticle: 'publicationTitle', bookSection: 'bookTitle', encyclopediaEntry: 'encyclopediaTitle', dictionaryEntry: 'dictionaryTitle', conferencePaper: 'proceedingsTitle', blogPost: 'blogTitle', forumPost: 'forumTitle', podcast: 'seriesTitle', radioBroadcast: 'programTitle', tvBroadcast: 'programTitle', videoRecording: 'seriesTitle', audioRecording: 'seriesTitle', presentation: 'meetingName', preprint: 'repository' };
+  const ZOT_CONT = { journalArticle: 'publicationTitle', magazineArticle: 'publicationTitle', newspaperArticle: 'publicationTitle', bookSection: 'bookTitle', encyclopediaArticle: 'encyclopediaTitle', dictionaryEntry: 'dictionaryTitle', conferencePaper: 'proceedingsTitle', blogPost: 'blogTitle', forumPost: 'forumTitle', podcast: 'seriesTitle', radioBroadcast: 'programTitle', tvBroadcast: 'programTitle', videoRecording: 'seriesTitle', audioRecording: 'seriesTitle', presentation: 'meetingName', preprint: 'repository' };
   const ZOT_MIT_DOI = new Set(['journalArticle', 'magazineArticle', 'conferencePaper', 'bookSection', 'book', 'preprint', 'dataset', 'report', 'thesis', 'standard', 'patent']);
+  // Some types name the author, the title or the date differently, and Zotero refuses the whole item over one wrong name
+  const ZOT_PERSON = { artwork: 'artist', audioRecording: 'performer', bill: 'sponsor', computerProgram: 'programmer', film: 'director', hearing: 'contributor', interview: 'interviewee', map: 'cartographer', patent: 'inventor', podcast: 'podcaster', presentation: 'presenter', radioBroadcast: 'director', tvBroadcast: 'director', videoRecording: 'director' };
+  const ZOT_FELD = { patent: { date: 'issueDate' }, case: { title: 'caseName', date: 'dateDecided' }, statute: { title: 'nameOfAct', date: 'dateEnacted' }, email: { title: 'subject' } };
+  function zoteroNamen(e) {
+    const person = ZOT_PERSON[e.itemType];
+    if (person) for (const c of e.creators || []) if (c.creatorType === 'author') c.creatorType = person;
+    for (const [von, nach] of Object.entries(ZOT_FELD[e.itemType] || {})) if (von in e) { e[nach] = e[von]; delete e[von]; }
+    return e;
+  }
   function zoteroPlus(e, a) {
     const s = rec(a), soll = (K.TYP_TAB[s.type] || [])[4];
     // Der Typ des Datensatzes entscheidet: stimmt der Zotero-Typ der Liste nicht damit überein, wird er umgestellt (Container-Feld und DOI folgen)
@@ -174,7 +183,7 @@
     const ed = K.personen(s.editors).map(p => p.literal ? { creatorType: 'editor', name: p.family } : { creatorType: 'editor', lastName: p.family, firstName: p.given || '' });
     if (ed.length && (e.itemType === 'bookSection' || e.itemType === 'book')) e.creators = (e.creators || []).concat(ed);
     const t = tagsVon(a); if (t.length) e.tags = (e.tags || []).concat(t.map(x => ({ tag: x, type: 0 })));
-    return e;
+    return zoteroNamen(e);
   }
 
   // ── Datenqualität und Speicher der Bibliothek ───────────────────────────────────────────────────

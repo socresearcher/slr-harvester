@@ -26,7 +26,7 @@ window.SLRIcons = (() => {
   });
   function loadFlags() {
     if (flagsWanted) return; flagsWanted = true;
-    const s = document.createElement('script'); s.src = 'js/card-flags.js?v=20261224i';
+    const s = document.createElement('script'); s.src = 'js/card-flags.js?v=20261224v';
     s.onload = fillFlags; s.onerror = () => { flagsWanted = false; s.remove(); };
     document.head.appendChild(s);
   }

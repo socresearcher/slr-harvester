@@ -2693,6 +2693,15 @@ window.SLRApp = (() => {
 				count: results.length,
 				results,
 			};
+			// What was typed and set, next to what was sent: only Scopus and PubMed
+			// carry the years inside the query, so for the other sources this is the
+			// only record of the filters.
+			const params = { typed: query, scope: state.search.scope };
+			if (state.search.yearFrom) params.yearFrom = String(state.search.yearFrom);
+			if (state.search.yearTo) params.yearTo = String(state.search.yearTo);
+			if (state.search.maxResults !== null) params.maxResults = state.search.maxResults;
+			if (typeof state.search.lastTotal === 'number') params.totalMatches = state.search.lastTotal;
+			runEntry.params = params;
 			await SLRData.appendSearchResult(state.currentFolder, runEntry);
 			const extractedTerms = extractQueryTerms(query);
 			if (extractedTerms.length) await SLRData.saveQueryTerms(state.currentFolder, extractedTerms);
@@ -4129,6 +4138,39 @@ window.SLRApp = (() => {
 		openProjectDetail(folder);
 	}
 
+	// A project that changed outside the open view (import) or that is gone
+	// (deleted): read the list again and keep the open project if it still exists.
+	async function reloadProjects() {
+		await loadProjectsAndStats();
+		if (state.currentFolder && !state.projects.some(p => p.workspace_folder === state.currentFolder)) {
+			state.currentFolder = null;
+			state.currentProject = null;
+			state.projectData = null;
+			state.articles = [];
+			clearActiveProjectView();
+		} else if (state.currentFolder) {
+			await hydrateProject(state.currentFolder);
+		}
+	}
+
+	async function deleteProject(folder) {
+		await SLRData.deleteProject(folder);
+		state.pinnedProjects.delete(folder);
+		localStorage.setItem('slr-pinned-projects', JSON.stringify([...state.pinnedProjects]));
+		delete state.projectLastOpened[folder];
+		localStorage.setItem('slr-project-last-opened', JSON.stringify(state.projectLastOpened));
+		try {
+			const icons = JSON.parse(localStorage.getItem('slr-project-icons') || '{}');
+			delete icons[folder];
+			localStorage.setItem('slr-project-icons', JSON.stringify(icons));
+		} catch (_) { /* nothing stored */ }
+		if (window.SLRQueryBuilder) SLRQueryBuilder.setDraft(folder, null);
+		state.projectsDetailFolder = null;
+		await reloadProjects();
+		state.view = 'projects';
+		renderCurrentView();
+	}
+
 	function showNewProjectModal() {
 		const overlay = $('modal-overlay');
 		if (!overlay) return;
@@ -4352,6 +4394,9 @@ window.SLRApp = (() => {
 		loadExternalReferences,
 		loadExternalCitations,
 		createProject,
+		deleteProject,
+		reloadProjects,
+		connectWorkspace,
 		saveSettings,
 		testScopusApiKey,
 		testOpenAlexKey,

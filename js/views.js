@@ -9,7 +9,7 @@
 window.SLRViews = (() => {
 
   // Shown under About; the same number as in CHANGELOG.md and in the release tag.
-  const VERSION = '2.1.0';
+  const VERSION = '2.2.0';
 
   const TAG_FILTER_NONE = '__none__';
 
@@ -675,8 +675,14 @@ window.SLRViews = (() => {
   // Resolves a project's card icon to renderable HTML — an explicit emoji/
   // svg/letters choice if one's been set, otherwise auto-derived initials
   // (still overridable any time via the picker) so the frame is never empty.
+  const PROJECT_COLORS = [['#e5484d', 'Red'], ['#e69f00', 'Orange'], ['#d4a017', 'Yellow'], ['#22a05b', 'Green'], ['#14b8a6', 'Teal'],
+    ['#3b82f6', 'Blue'], ['#6366f1', 'Indigo'], ['#a855f7', 'Violet'], ['#ec4899', 'Pink'], ['#64748b', 'Gray']];
   function projectIconDisplay(project) {
     const icon = project && project.icon;
+    const color = icon && /^#[0-9a-f]{6}$/i.test(icon.color || '') ? icon.color : '';
+    return Object.assign(projectIconSymbol(project, icon), { color });
+  }
+  function projectIconSymbol(project, icon) {
     if (icon && icon.type === 'emoji' && icon.value) {
       return { html: esc(icon.value), isText: false };
     }
@@ -705,6 +711,7 @@ window.SLRViews = (() => {
       `<button type="button" class="project-icon-picker-item" data-icon-type="svg" data-icon-value="${esc(key)}" title="${esc(key)}">${SLRIcons[key] || ''}</button>`
     ).join('');
     const currentLetters = (currentIcon && currentIcon.type === 'text') ? currentIcon.value : '';
+    const currentColor = (currentIcon && currentIcon.color) || '';
 
     popup.innerHTML = `
       <div class="project-icon-picker-section">
@@ -722,21 +729,24 @@ window.SLRViews = (() => {
           <button type="button" class="project-icon-picker-set" id="project-icon-letters-set">Set</button>
         </div>
       </div>
+      <div class="project-icon-picker-section">
+        <div class="project-icon-picker-label">Color</div>
+        <div class="project-icon-picker-colors">${PROJECT_COLORS.map(([hex, name]) =>
+          `<button type="button" class="project-color" data-icon-color="${hex}" style="--c:${hex}" title="${name}" aria-label="${name}" aria-pressed="${hex === currentColor}"></button>`).join('')}
+          <button type="button" class="project-icon-picker-set" data-icon-color="">None</button></div>
+      </div>
       <button type="button" class="project-icon-picker-reset" id="project-icon-reset">Use default (initials)</button>`;
     document.body.appendChild(popup);
 
     const rect = triggerEl.getBoundingClientRect();
-    const estimatedH = 340;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    if (spaceBelow < estimatedH && rect.top > estimatedH) {
-      popup.style.top = Math.max(8, rect.top - estimatedH - 4) + 'px';
-    } else {
-      popup.style.top = (rect.bottom + 4) + 'px';
-    }
-    popup.style.left = Math.min(rect.left, window.innerWidth - 260) + 'px';
+    // Below the icon if it fits, else above, else as low as the window allows
+    const h = popup.offsetHeight, below = rect.bottom + 4;
+    popup.style.top = (below + h <= window.innerHeight - 8 ? below : rect.top - h - 4 >= 8 ? rect.top - h - 4 : Math.max(8, window.innerHeight - h - 8)) + 'px';
+    popup.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - popup.offsetWidth - 8)) + 'px';
 
-    const choose = (icon) => {
-      SLRApp.setProjectIcon(folder, icon);
+    // The colour is stored with the icon and survives a change of the symbol
+    const choose = (icon, color = currentColor) => {
+      SLRApp.setProjectIcon(folder, color ? { ...(icon || { type: 'initials' }), color } : icon);
       popup.remove();
       document.removeEventListener('click', closeHandler, true);
     };
@@ -744,6 +754,11 @@ window.SLRViews = (() => {
     popup.querySelectorAll('.project-icon-picker-item').forEach(btn => {
       btn.addEventListener('click', () => choose({ type: btn.dataset.iconType, value: btn.dataset.iconValue }));
     });
+
+    popup.querySelectorAll('[data-icon-color]').forEach(btn => btn.addEventListener('click', () => {
+      const { color, ...symbol } = currentIcon || {};
+      choose(symbol.type && symbol.type !== 'initials' ? symbol : null, btn.dataset.iconColor);
+    }));
 
     const letterInput = popup.querySelector('#project-icon-letters-input');
     letterInput.addEventListener('input', () => {
@@ -815,6 +830,10 @@ window.SLRViews = (() => {
           <button class="btn-secondary" id="proj-prisma-btn" title="Open this project's PRISMA screening flow">
             ${SLRIcons.chart} PRISMA flow
           </button>
+          <button type="button" class="btn-secondary" data-transfer="export" data-transfer-folder="${esc(project.workspace_folder)}"
+                  title="Save this project as a file, to pass it on or move it">${SLRIcons.download} Export</button>
+          <button type="button" class="btn-secondary project-delete-btn" data-transfer="delete" data-transfer-folder="${esc(project.workspace_folder)}"
+                  title="Delete this project">${SLRIcons.trash} Delete</button>
         </div>
       </div>
 
@@ -924,6 +943,7 @@ window.SLRViews = (() => {
             <button class="btn-primary projects-add-btn projects-add-btn--emphasize" id="new-project-btn">
               ${SLRIcons.plus} New Project
             </button>
+            <button type="button" class="btn-secondary projects-add-btn" data-transfer="import" title="Add a project from a .slr.json file" aria-label="Import project">${SLRIcons.upload} <span class="pt-import-l">Import</span></button>
           </div>
         </div>`;
       container.querySelector('#new-project-btn').addEventListener('click', () => SLRApp.showNewProjectModal());
@@ -946,7 +966,7 @@ window.SLRViews = (() => {
       const iconInfo = projectIconDisplay(p);
 
       return `
-        <div class="project-card ${active ? 'active' : ''}"
+        <div class="project-card ${active ? 'active' : ''}${iconInfo.color ? ' has-color' : ''}"${iconInfo.color ? ` style="--pc:${iconInfo.color}"` : ''}
              data-folder="${esc(p.workspace_folder)}">
           <div class="project-card-header">
             <div class="project-card-header-main">
@@ -1007,6 +1027,10 @@ window.SLRViews = (() => {
             ${data ? `
               <button class="project-info-btn" data-info-folder="${esc(p.workspace_folder)}" title="View project info">
                 ${SLRIcons.info} Info
+              </button>
+              <button type="button" class="project-info-btn project-export-btn" data-transfer="export" data-transfer-folder="${esc(p.workspace_folder)}"
+                      title="Save this project as a file, to pass it on or move it" aria-label="Export project">
+                ${SLRIcons.download}
               </button>` : ''}
           </div>
         </div>`;
@@ -1026,6 +1050,7 @@ window.SLRViews = (() => {
               <option value="az"     ${sort==='az'    ?'selected':''}>Name A-Z</option>
               <option value="za"     ${sort==='za'    ?'selected':''}>Name Z-A</option>
             </select>
+            <button type="button" class="btn-secondary projects-add-btn" data-transfer="import" title="Add a project from a .slr.json file" aria-label="Import project">${SLRIcons.upload} <span class="pt-import-l">Import</span></button>
             <button class="btn-primary projects-add-btn" id="new-project-btn">${SLRIcons.plus} New Project</button>
           </div>
         </div>
@@ -1116,7 +1141,7 @@ window.SLRViews = (() => {
   function renderArticles(container, articles, filter, projectData) {
     // Apply filters (Articles always operates on the full list — the old
     // All/Selected/Corpus mode switch was removed in favor of separate tabs)
-    let filtered = applyFilter(articles, Object.assign({}, filter, { mode: 'all' }), projectData);
+    let filtered = shownRecords = applyFilter(articles, Object.assign({}, filter, { mode: 'all' }), projectData);
     const totalAll      = articles.length;
     const totalSelected = articles.filter(a => a.selected).length;
     const totalCorpus   = articles.filter(a => a.corpus).length;
@@ -1873,11 +1898,11 @@ window.SLRViews = (() => {
   // buttons — each just supplies its own list of {icon, label, title, warn,
   // onClick} items instead of reimplementing positioning/click-outside-close
   // three times over.
-  function openToolbarPopupMenu(triggerEl, items) {
+  function openToolbarPopupMenu(triggerEl, items, note) {
     document.querySelector('.toolbar-popup-menu')?.remove();
     const popup = document.createElement('div');
     popup.className = 'toolbar-popup-menu';
-    popup.innerHTML = items.map((it, i) => `
+    popup.innerHTML = (note ? `<p class="toolbar-popup-note">${esc(note)}</p>` : '') + items.map((it, i) => `
       <button class="toolbar-popup-item${it.warn ? ' toolbar-popup-item--warn' : ''}"
               data-idx="${i}" title="${esc(it.title || '')}">
         ${it.icon}<span>${esc(it.label)}</span>
@@ -1885,7 +1910,7 @@ window.SLRViews = (() => {
     document.body.appendChild(popup);
 
     const rect = triggerEl.getBoundingClientRect();
-    const estimatedH = 34 * items.length + 8;
+    const estimatedH = 34 * items.length + 8 + (note ? 30 : 0);
     const spaceBelow = window.innerHeight - rect.bottom;
     if (spaceBelow < estimatedH && rect.top > estimatedH) {
       popup.style.top = (rect.top - estimatedH - 4) + 'px';
@@ -2050,23 +2075,24 @@ window.SLRViews = (() => {
 
   function openFetchMenu(triggerEl) {
     const onErr = label => err => SLRApp.showToast(`${label} failed: ` + (err?.message || String(err)), true);
+    const scope = fetchScope();
     openToolbarPopupMenu(triggerEl, [
       { icon: SLRIcons.eye, label: 'Fetch Abstracts',
         title: 'Fetch missing abstracts via DOI (Crossref)',
-        onClick: () => void SLRApp.fetchAbstractsViaDOI().catch(onErr('Fetch abstracts')) },
+        onClick: () => void SLRApp.fetchAbstractsViaDOI(scope).catch(onErr('Fetch abstracts')) },
       { icon: SLRIcons.user, label: 'Fetch Authors',
         title: 'Fetch full author lists via DOI (Crossref) - Scopus only delivers the first author by default',
-        onClick: () => void SLRApp.fetchAuthorsViaDOI().catch(onErr('Fetch authors')) },
+        onClick: () => void SLRApp.fetchAuthorsViaDOI(scope).catch(onErr('Fetch authors')) },
       { icon: SLRIcons.tag, label: 'Fetch Document Types',
         title: 'Fetch missing document types via DOI (Crossref) - e.g. Article, Chapter, Dataset, Preprint',
-        onClick: () => void SLRApp.fetchTypesViaDOI().catch(onErr('Fetch types')) },
+        onClick: () => void SLRApp.fetchTypesViaDOI(scope).catch(onErr('Fetch types')) },
       { icon: SLRIcons.globe, label: 'Fetch Affiliations',
         title: 'Fetch affiliation names and country data via DOI / OpenAlex / PMID',
-        onClick: () => void SLRApp.fetchAffiliationsViaIdentifier().catch(onErr('Fetch affiliations')) },
+        onClick: () => void SLRApp.fetchAffiliationsViaIdentifier(scope).catch(onErr('Fetch affiliations')) },
       { icon: SLRIcons.refresh, label: 'Fetch Everything',
         title: 'Fetch abstracts, authors, document types, affiliations, and citation network data in one run',
-        onClick: () => void SLRApp.fetchAllMetadata({ mode: SLRApp.state.fetchMode }).catch(onErr('Fetch all metadata')) },
-    ]);
+        onClick: () => void SLRApp.fetchAllMetadata({ mode: SLRApp.state.fetchMode, scopeIds: scope }).catch(onErr('Fetch all metadata')) },
+    ], scope ? `Only the ${scope.size.toLocaleString('en')} records shown in this list` : '');
   }
 
   function openTagMenu(triggerEl) {
@@ -2598,7 +2624,7 @@ window.SLRViews = (() => {
   }
 
   function toImportedArticle(rec) {
-    const year = String(rec.year || '').match(/\b(19|20)\d{2}\b/);
+    const year = String(rec.year || '').match(/\b(1\d|20)\d{2}\b/);
     return {
       eid:             importId(rec),
       title:           String(rec.title || '').trim(),
@@ -2606,7 +2632,8 @@ window.SLRViews = (() => {
       publicationName: String(rec.journal || '').trim(),
       // getArticles reads the year off date.slice(0,4), so a bare year is a
       // valid date here — no fake month and day are invented to fill it out.
-      date:            String(rec.date || (year ? year[0] : '')).trim(),
+      // RIS pads incomplete dates with slashes: "2000///"
+      date:            String(rec.date || (year ? year[0] : '')).trim().replace(/\/+$/, ''),
       doi:             String(rec.doi || '').trim(),
       abstract:        String(rec.abstract || '').trim(),
       citedby:         parseInt(rec.citedby, 10) || 0,
@@ -2704,8 +2731,26 @@ window.SLRViews = (() => {
     return String(value).split(/\s+and\s+/i).map(v => v.trim()).filter(Boolean).join('; ');
   }
 
+  // LaTeX spellings of letters and signs. Zotero writes most characters as they
+  // are, publishers' and Google Scholar's files write {\"o} and \textendash.
+  const BIB_ACCENTS = { '`': '\u0300', "'": '\u0301', '^': '\u0302', '~': '\u0303', '"': '\u0308', '=': '\u0304', '.': '\u0307',
+    c: '\u0327', v: '\u030c', u: '\u0306', H: '\u030b', k: '\u0328', r: '\u030a', d: '\u0323', b: '\u0331' };
+  const BIB_SIGNS = { ss: 'ß', o: 'ø', O: 'Ø', l: 'ł', L: 'Ł', ae: 'æ', AE: 'Æ', oe: 'œ', OE: 'Œ', aa: 'å', AA: 'Å', i: 'ı', j: 'ȷ',
+    textbar: '|', textendash: '–', textemdash: '—', textquoteright: '’', textquoteleft: '‘', textquotedblleft: '“', textquotedblright: '”',
+    textasciitilde: '~', textasciicircum: '^', textbackslash: '\\', textless: '<', textgreater: '>', ldots: '…', dots: '…', textregistered: '®', texttrademark: '™', textdegree: '°' };
+  function decodeLatex(s) {
+    if (!s.includes('\\')) return s;
+    return s
+      .replace(/\\([`'^~"=.])\s*(?:\{\s*(\\?[A-Za-z])\s*\}|(\\?[A-Za-z]))/g, bibAccent)
+      .replace(/\\([cvuHkrdb])(?:\s*\{\s*(\\?[A-Za-z])\s*\}|\s+(\\?[A-Za-z])(?![A-Za-z]))/g, bibAccent)
+      .replace(/\\([A-Za-z]+)(?:\{\}|\s+|(?![A-Za-z]))/g, (all, name) => Object.prototype.hasOwnProperty.call(BIB_SIGNS, name) ? BIB_SIGNS[name] : all);
+  }
+  function bibAccent(all, mark, a, b) {
+    return ((a || b).replace('\\', '') + BIB_ACCENTS[mark]).normalize('NFC');
+  }
+
   function unescapeBib(value) {
-    return String(value)
+    return decodeLatex(String(value))
       .replace(/[\r\n]+/g, ' ')
       .replace(/\\([&%$#_{}])/g, '$1')
       .replace(/[{}]/g, '')
@@ -2842,6 +2887,25 @@ window.SLRViews = (() => {
     });
   }
 
+  // Search box of the lists: ";" joins parts that must all apply, " OR " offers
+  // alternatives within a part, a leading "-" excludes. A part is matched as it
+  // stands (several words = phrase); quotation marks are allowed, not needed.
+  function parseListSearch(text) {
+    const bare = s => s.trim().replace(/^["“„]+|["”“]+$/g, '').trim().toLowerCase();
+    return String(text).split(';').map(p => p.trim()).filter(Boolean).map(p => {
+      const not = /^-\s*["“„\p{L}\p{N}]/u.test(p);
+      return { not, any: (not ? p.slice(1) : p).split(/\s+OR\s+/).map(bare).filter(Boolean) };
+    }).filter(p => p.any.length);
+  }
+
+  // The records the open list shows right now; "Fetch" works on exactly these.
+  let shownRecords = [];
+  function fetchScope() {
+    const all = (SLRApp.state.articles || []).length;
+    if (!shownRecords.length || shownRecords.length >= all) return undefined;
+    return new Set(shownRecords.map(a => a.eid || a._id || a.doi));
+  }
+
   function applyFilter(articles, filter, projectData) {
     let list = articles;
 
@@ -2883,17 +2947,14 @@ window.SLRViews = (() => {
     // "Fields" multi-select (title/abstract/journal by default, same as the
     // fixed 3-field search this replaced).
     if (filter.search) {
-      const terms = String(filter.search)
-        .split(';')
-        .map(term => term.trim().toLowerCase())
-        .filter(Boolean);
+      const terms = parseListSearch(filter.search);
       const fieldKeys = (Array.isArray(filter.searchFields) && filter.searchFields.length)
         ? filter.searchFields : DEFAULT_SEARCH_FIELDS;
       const fieldGetters = SEARCH_FIELD_OPTIONS.filter(f => fieldKeys.includes(f.key)).map(f => f.prop);
       if (terms.length > 0 && fieldGetters.length > 0) {
         list = list.filter(a => {
           const searchableText = fieldGetters.map(getProp => getProp(a) || '').join(' ').toLowerCase();
-          return terms.every(term => searchableText.includes(term));
+          return terms.every(t => t.any.some(w => searchableText.includes(w)) !== t.not);
         });
       }
     }
@@ -2998,6 +3059,7 @@ window.SLRViews = (() => {
             ${SLRIcons.search}
             <input class="search-input" id="${searchId}"
                    type="text" placeholder="Search selected fields (use ; for AND)"
+                   title="; = AND · OR between words = either · -word = without"
                    value="${esc(searchValue)}" autocomplete="off">
           </div>
           <button type="button" class="articles-action-btn search-fields-toggle" id="search-fields-toggle"
@@ -3568,7 +3630,7 @@ window.SLRViews = (() => {
     const corpusArticles = articles.filter(a => a.corpus);
     const stats          = SLRData.getStats(corpusArticles);
 
-    const filtered = applyFilter(corpusArticles, Object.assign({}, filter, { mode: 'corpus' }), projectData);
+    const filtered = shownRecords = applyFilter(corpusArticles, Object.assign({}, filter, { mode: 'corpus' }), projectData);
     const renderLimit = filter.renderLimit || 200;
     const visible = filtered.slice(0, renderLimit);
     const hasMore = visible.length < filtered.length;
@@ -3633,7 +3695,7 @@ window.SLRViews = (() => {
     const selectedArticles = articles.filter(a => a.selected);
     const stats = SLRData.getStats(selectedArticles);
 
-    const filtered = applyFilter(selectedArticles, Object.assign({}, filter, { mode: 'selected' }), projectData);
+    const filtered = shownRecords = applyFilter(selectedArticles, Object.assign({}, filter, { mode: 'selected' }), projectData);
     const renderLimit = filter.renderLimit || 200;
     const visible = filtered.slice(0, renderLimit);
     const hasMore = visible.length < filtered.length;
@@ -8487,9 +8549,10 @@ window.SLRViews = (() => {
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.refresh}</span><span><strong>Crossref enrichment</strong> &mdash; abstracts, full author lists, document types and affiliations by DOI</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.corpus}</span><span><strong>Results in three lists</strong> &mdash; Initial &rarr; Selected &rarr; Corpus as tabs of one menu item, with per-article comments, document-type icons and one compact search and filter bar; move, tag or annotate many articles at once, with undo</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.tag}</span><span><strong>Tagging</strong> &mdash; keyword auto-tagging, editable rules, aliases, and ${COLOR_SCHEMES.length} colour palettes</span></li>
-        <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.search}</span><span><strong>Advanced list search</strong> &mdash; semicolon-separated terms for AND logic across title, abstract and journal</span></li>
+        <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.search}</span><span><strong>Advanced list search</strong> &mdash; semicolon for AND, OR for alternatives, a leading minus to exclude, across title, abstract and journal</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.chart}</span><span><strong>Visualisations</strong> &mdash; 26 charts in six groups, among them years, tags, the PRISMA flow, a world map and globe, citations, terms and cross tables; export as SVG, PNG, CSV or to the clipboard</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.articles}</span><span><strong>Reference library</strong> &mdash; Local Folder mode: bibliographic details, collections, notes, attachments and a reader for PDFs with highlights; import and export as BibTeX, RIS, CSL-JSON and CSV, reference lists in APA, Chicago, Harvard and MLA, duplicate check</span></li>
+        <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.download}</span><span><strong>Projects as files</strong> &mdash; export a whole project as one file and import it in another browser, folder or account; queries and records are not stored twice</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.settings}</span><span><strong>Three languages</strong> &mdash; English, German and Spanish; your data and the privacy page stay as they are</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.network}</span><span><strong>Citation network</strong> &mdash; the whole selection as a network by year and citations, or the neighbours of one article; built from reference lists fetched on demand</span></li>
         <li><span class="about-li-icon" aria-hidden="true">${SLRIcons.speaker}</span><span><strong>Read aloud</strong> &mdash; abstracts spoken in English or German, either with the voices already on your device or with neural voices that run entirely in the browser</span></li>
@@ -10472,6 +10535,8 @@ window.SLRViews = (() => {
     SEARCH_SCOPES,
     applySearchScope,
     applySearchYears,
+    parseListSearch,
+    VERSION,
     renderSearch,
     renderSettings,
     renderWorkspace,
